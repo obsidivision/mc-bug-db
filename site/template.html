@@ -101,6 +101,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .risk.crit{color:var(--r-critical);font-weight:600}
 .tag.crit{background:var(--r-critical);color:#fff}
 .autotest{border:1px solid var(--edge);border-radius:10px;padding:12px 14px;background:var(--page)}
+.lockbox{border:1px solid var(--r-critical);border-radius:10px;padding:14px 16px;background:var(--page);display:grid;gap:8px}
+.lockbox h4{display:flex;align-items:center;gap:8px;color:var(--r-critical)!important}
+.lockrow{display:flex;gap:8px;flex-wrap:wrap}
+.lockrow input{font:inherit;font-size:16px;height:44px;flex:1 1 200px;border:1px solid var(--edge);border-radius:10px;background:var(--surf);color:var(--h);padding:0 12px}
+.lockerr{font-size:13px;color:var(--r-critical);min-height:1em}
 .body{padding:8px 24px 24px calc(6.5em + 40px);display:grid;gap:16px;max-width:calc(72ch + 6.5em + 64px)}
 .body h4{margin:0 0 4px;font-size:13px;color:var(--sec);font-weight:600}
 .body ul{margin:0;padding-left:18px}
@@ -524,13 +529,39 @@ const sorters={
 const gauge=r=>`<span class="risk${r==='critical'?' crit':''}"><span class="gauge" aria-hidden="true">${[3,2,1,0].map(i=>`<i style="${rank[r]<=i?`background:var(--r-${r})`:''}"></i>`).join('')}</span>${RL[r]}</span>`;
 const SI={none:'<circle cx="12" cy="12" r="8"/>',investigating:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',reproduced:'<circle cx="12" cy="12" r="8"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',reported:'<path d="M4 12 20 4l-4 16-4-7z"/>',fixed:'<path d="m5 12 4.5 4.5L19 7"/>',notbug:'<path d="M6 6l12 12M18 6 6 18"/>'};
 const sicon=s=>`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SI[s]}</svg>`;
+function detailHTML(d,f){return f('Why it looks wrong',d.why)+
+  ((d.evidence||[]).length?`<div><h4>Evidence</h4><ul>${d.evidence.map(v=>`<li class="cite">${esc(v)}</li>`).join('')}</ul></div>`:'')+f('How to check',d.how_to_check)}
+// critical entries: details travel only as ciphertext (GitHub Pages build) and open with the unlock code, kept in memory only
+const opened={};
+const LOCKI='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+function lockHTML(e,f){
+  if(opened[e.id])return detailHTML(opened[e.id],f)+testHTML({automated_test:opened[e.id].automated_test});
+  if(!e.sealed)return `<div class="lockbox"><h4>${LOCKI}Details locked</h4><p>The reasoning and reproduction steps of a critical entry are only on the GitHub Pages site, behind its unlock code.</p></div>`;
+  return `<form class="lockbox" data-unlock="${esc(e.id)}"><h4>${LOCKI}Details locked</h4><p>Enter the unlock code to read the reasoning and reproduction steps. The code stays in this tab and is never saved.</p>`+
+    `<div class="lockrow"><label class="sr" for="uc-${esc(e.id)}">Unlock code</label><input type="password" id="uc-${esc(e.id)}" autocomplete="off" spellcheck="false" required><button class="btn" type="submit">Unlock</button></div><p class="lockerr" role="alert"></p></form>`;
+}
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function openSealed(x,code){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(x.salt),iterations:x.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(x.iv)},key,b64(x.ct))));
+}
+document.addEventListener('submit',async ev=>{
+  const form=ev.target.closest('form[data-unlock]');if(!form)return;ev.preventDefault();
+  const id=form.dataset.unlock,e=E.find(x=>x.id===id),inp=form.querySelector('input'),btn=form.querySelector('button'),err=form.querySelector('.lockerr');
+  let code=inp.value;inp.value='';if(!code||!e||!e.sealed)return;
+  btn.disabled=true;btn.textContent='Unlocking…';err.textContent='';
+  try{opened[id]=await openSealed(e.sealed,code)}
+  catch{btn.disabled=false;btn.textContent='Unlock';err.textContent='That code did not unlock it.';inp.focus();code='';return}
+  for(const o of E)if(o.sealed&&!opened[o.id]){try{opened[o.id]=await openSealed(o.sealed,code)}catch{}}
+  code='';renderList();toast('Unlocked for this tab');
+});
 function item(e){
   const f=(l,v)=>v?`<div><h4>${l}</h4><p>${esc(v)}</p></div>`:'';
   return `<details class="item" id="e-${esc(e.id)}"><summary>${gauge(e.risk)}<div><div class="t">${esc(e.title)}</div><div class="sym">${esc(e.symbol||'')}${e.symbol?' in ':''}${esc(e.system)}</div></div>`+
   `<div class="meta"><span class="tag${e.kind==='bug'?' bug':''}">${KL[e.kind]}</span><span class="tag">${sicon(e.status)}${SL[e.status]}</span></div></summary>`+
-  `<div class="body">${liveHTML(e)}${f('Why it looks wrong',e.why)}`+
-  ((e.evidence||[]).length?`<div><h4>Evidence</h4><ul>${e.evidence.map(v=>`<li class="cite">${esc(v)}</li>`).join('')}</ul></div>`:'')+
-  f('How to check',e.how_to_check)+f('Recent change',e.recent_change)+f('Bug tracker',e.mojira)+testHTML(e)+connHTML(e)+
+  `<div class="body">${liveHTML(e)}`+(e.locked?lockHTML(e,f):detailHTML(e,f))+
+  f('Recent change',e.recent_change)+f('Bug tracker',e.mojira)+(e.locked?'':testHTML(e))+connHTML(e)+
   `<div class="facts"><span>Confidence <b>${RL[e.confidence]||esc(e.confidence)}</b></span><span>Added <b>${esc(fmtDate(e.added))}</b></span><span>Source <b>${esc(e.source)}</b></span><span>File <b class="cite">${esc(e.file)}</b></span></div></div></details>`;
 }
 function renderList(){

@@ -63,3 +63,12 @@ code), `shared` (both entries cite the same class or method) or `inferred` (reas
 a citation. A link to an id that no longer exists is skipped. When the page runs as a Claude page, its owner can also
 change statuses and keep private notes, and copy the status changes as YAML for the entry files; everywhere else,
 including GitHub Pages, it is read-only.
+
+A critical entry's details (why, evidence, how to check and its automated test) are how to reproduce it, so no
+generated file holds them: `INDEX.md`, `dist/` and `site/index.html` carry a locked note instead, and `dbtool.py build`
+and `check` fail if any of that text shows up in them. The GitHub Pages deploy runs `dbtool.py seal-site`, which
+encrypts each critical entry's details with the `CRITICAL_KEY` Actions secret (AES-256-GCM, key from PBKDF2-SHA256
+with 600,000 iterations and a random salt per entry); the page asks for the code and decrypts in the browser, keeping
+the code only in memory. Without the secret the details are left out. The plain text stays in `bugs/` in this private
+repository, so anyone with access to the repository can read it, and the public ciphertext can be attacked offline,
+so the code should be long.

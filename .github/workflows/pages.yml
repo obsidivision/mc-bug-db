@@ -38,10 +38,17 @@ jobs:
       - name: Build and check the page
         if: steps.pages.outputs.on == 'true'
         run: |
-          pip install pyyaml
+          pip install pyyaml cryptography
           python3 scripts/dbtool.py build
           git diff --exit-code -- site/index.html
-          mkdir _site && cp site/index.html _site/index.html
+      - name: Seal critical entries for the public site
+        if: steps.pages.outputs.on == 'true'
+        # Each critical entry's details are encrypted with this secret; without it they are left out.
+        env:
+          CRITICAL_KEY: ${{ secrets.CRITICAL_KEY }}
+        run: |
+          mkdir _site
+          python3 scripts/dbtool.py seal-site _site/index.html
       - uses: actions/configure-pages@v5
         if: steps.pages.outputs.on == 'true'
       - uses: actions/upload-pages-artifact@v3
