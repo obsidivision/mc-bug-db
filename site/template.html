@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Minecraft 26.4.1 bug database</title>
-<meta name="claude:search" content="A tracker for a database of likely bugs and audit areas in Minecraft Java 26.4.1. Bar charts count entries by game system, risk, kind and review status, and a network web shows how entries connect through shared code, with call paths, shared classes and inferred links. A radar plots every entry by system and risk with a sweeping scan line, next to a live activity feed of status changes. You filter and search the list, open entries for their file and line citations, and the owner sets statuses and keeps notes. It resembles a bug triage board with a dependency graph.">
+<meta name="claude:search" content="A tracker for a database of likely bugs and audit areas in Minecraft Java 26.4.1. Bar charts count entries by game system, risk, kind and review status, and a network web shows how entries connect through shared code, with call paths, shared classes and inferred links. A radar plots every entry by system and risk with a sweeping scan line, next to a live activity feed of status changes. You filter and search the list, open entries for their file and line citations, and the owner sets statuses and keeps notes. A switch at the top picks a light, dark or automatic theme, and bars and rows animate as filters change. It resembles a bug triage board with a dependency graph.">
+<script>try{const t=localStorage.getItem("mcbugdb-theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{color-scheme:light dark;
 --page:light-dark(#f7f7f5,#111110);--surf:light-dark(#ffffff,#1c1c1a);--surf2:light-dark(#f1f1ee,#252523);--wash:light-dark(#e9e9e5,#2e2e2b);
@@ -130,6 +131,17 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
 .row,.ticks{grid-template-columns:7em minmax(0,1fr) 2em;gap:8px}.side .row{grid-template-columns:7em minmax(0,1fr) 2em}
 .item summary{grid-template-columns:minmax(0,1fr);gap:8px;padding:16px}.meta{justify-content:flex-start}.item summary .risk{order:-1}
 .body{padding:8px 16px 24px}.search{max-width:none;flex-basis:100%}.figs{gap:24px}}
+/* theme switch */
+.tools{display:flex;justify-content:flex-end;margin-bottom:16px}
+.seg button svg{vertical-align:-3px;margin-right:6px}
+/* motion: bars grow into place, rows settle in, details unfold */
+.seg-bar{transition:opacity .15s,width .55s var(--ease)}
+.item.in{animation:rowin .36s var(--ease) both;animation-delay:calc(var(--i) * 24ms)}
+@keyframes rowin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.item[open] .body{animation:unfold .26s var(--ease)}
+@keyframes unfold{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:var(--ease)}
+@media (max-width:600px){.seg button svg{margin-right:4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:1ms!important;animation:none!important}}
 /* web of connected parts */
 :root{--st-none:light-dark(#c9c9c4,#4a4a46);--st-investigating:light-dark(#d18a00,#a87000);--st-reproduced:light-dark(#a3278f,#d65cbf);--st-reported:light-dark(#257de0,#338ced);--st-fixed:light-dark(#0a8a1f,#0aac23);--st-notbug:light-dark(#a9a8a3,#6f6e69);--edge-call:light-dark(#8a8984,#8f8e88);--edge-shared:light-dark(#c4c3be,#55544f);--hub:light-dark(#1b1a18,#f2f2ef)}
@@ -253,6 +265,7 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
 </head>
 <body>
 <main>
+<div class="tools"><div class="seg" id="theme" role="group" aria-label="Colour theme"></div></div>
 <header class="top">
   <div>
     <h1 id="headline">Likely bugs in Minecraft Java 26.4.1</h1>
@@ -425,6 +438,13 @@ const last = E.map(e=>e.added).sort().pop();
 const fmtDate = s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
 $('figs').innerHTML = [[E.length,'entries'],[cites,'file:line citations'],[SYS.length,'game systems'],[fmtDate(last),'last added']]
   .map(([v,l])=>`<div class="fig"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+// The whole-number figures count up once on load (the page's one orchestrated moment, with the bars).
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('figs').querySelectorAll('b').forEach(b=>{
+  const end=Number(b.textContent);if(!Number.isInteger(end)||end<2)return;
+  const t0=performance.now(),dur=700;
+  const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-(1-k)**3;b.textContent=String(Math.round(end*e));if(k<1)requestAnimationFrame(step)};
+  b.textContent='0';requestAnimationFrame(step);
+});
 $('srcline').textContent = `Built from dist/bugs.json: ${DB.count} entries for Minecraft Java ${DB.game_version}.`;
 const bySys = SYS.map(s=>[s,E.filter(e=>e.system===s).length]).sort((a,b)=>b[1]-a[1]);
 $('headline').textContent = `${bySys[0][0]} code holds the most entries: ${bySys[0][1]} of ${E.length}`;
@@ -432,12 +452,23 @@ $('headline').textContent = `${bySys[0][0]} code holds the most entries: ${bySys
 // controls
 $('fsys').innerHTML = '<option value="">All systems</option>'+SYS.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
 $('fstat').innerHTML = '<option value="">Any status</option>'+STATS.map(s=>`<option value="${s}">${SL[s]}</option>`).join('');
+const REDUCED=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TI={auto:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',light:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',dark:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'};
 function seg(el,key,opts){
   el.innerHTML = '<span class="thumb"></span>'+opts.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');
   el.addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)set(key,b.dataset.v)});
 }
 seg($('frisk'),'risk',[['','All'],...RISKS.map(r=>[r,RL[r]])]);
+$('theme').innerHTML='<span class="thumb"></span>'+[['auto','Auto'],['light','Light'],['dark','Dark']].map(([v,l])=>`<button type="button" data-v="${v}" title="${l==='Auto'?'Match your device':l+' theme'}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TI[v]}</svg>${l}</button>`).join('');
+$('theme').addEventListener('click',ev=>{const b=ev.target.closest('button');if(b&&b.dataset.v!==themeNow())setTheme(b.dataset.v)});
 seg($('fkind'),'kind',[['','All'],['bug','Bugs'],['audit','Audits']]);
+function themeNow(){const t=document.documentElement.dataset.theme;return t==='light'||t==='dark'?t:'auto'}
+function setTheme(t){
+  const apply=()=>{if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;syncSeg($('theme'),t)};
+  if(document.startViewTransition&&!REDUCED())document.startViewTransition(apply);else apply();
+  try{t==='auto'?localStorage.removeItem('mcbugdb-theme'):localStorage.setItem('mcbugdb-theme',t)}catch(e){}
+  toast(t==='auto'?'Theme follows your device':t==='dark'?'Dark theme on':'Light theme on');
+}
 function syncSeg(el,v){
   const bs=[...el.querySelectorAll('button')];let on=bs[0];
   bs.forEach(b=>{const p=b.dataset.v===v;b.setAttribute('aria-pressed',p);if(p)on=b});
@@ -480,6 +511,7 @@ function chart(id,key,title,sub,cats,lab,scale){
       data.map(d=>`<tr><td>${esc(lab(d.c))}</td>${d.parts.map(([,n])=>`<td class="n">${n}</td>`).join('')}<td class="n">${d.total}</td></tr>`).join('')+`</tbody></table></div>`;
     return;
   }
+  const prev=new Map([...box.querySelectorAll('.seg-bar')].map(b=>[b.dataset.v+'|'+b.dataset.r,b.getBoundingClientRect().width]));
   const sel=st[key];
   const rows=data.map(d=>`<div class="row${d.total?'':' zero'}${sel===d.c?' sel':''}"><span class="lab" title="${esc(lab(d.c))}">${esc(lab(d.c))}</span><div class="track">`+
     d.parts.filter(([,n])=>n).map(([r,n])=>`<button type="button" class="seg-bar${!sel||sel===d.c?' on':''}" style="width:calc(${n/t.max*100}% - 2px);background:var(--r-${r})" data-k="${key}" data-v="${esc(d.c)}" data-r="${r}" data-n="${n}" data-tot="${d.total}" aria-label="${esc(lab(d.c))}, ${RL[r]} risk: ${n} of ${d.total}. Filter by ${esc(lab(d.c))}"></button>`).join('')+
@@ -488,6 +520,19 @@ function chart(id,key,title,sub,cats,lab,scale){
   box.innerHTML=head+`<div class="rows${sel?' dim':''}">${rows}</div>`+
     (scale?`<div class="ticks" aria-hidden="true"><span></span><div>${ticks.map(v=>`<span style="left:${v/t.max*100}%">${v}</span>`).join('')}</div><span></span></div>`:'')+
     (scale?`<div class="legend">${RISKS.map(r=>`<span><i style="background:var(--r-${r})"></i>${RL[r]} risk</span>`).join('')}</div>`:'');
+  growBars(box,prev);
+}
+// Each bar starts at the width it had before the redraw (zero the first time) and eases to its new width.
+function growBars(box,prev){
+  if(REDUCED())return;
+  const bars=[...box.querySelectorAll('.seg-bar')];
+  bars.forEach((b,i)=>{
+    const from=prev.get(b.dataset.v+'|'+b.dataset.r)??0;
+    b.dataset.w=b.style.width;b.style.transition='none';b.style.width=from+'px';
+    if(!prev.size)b.style.transitionDelay=Math.min(i,16)*30+'ms';
+  });
+  box.offsetWidth;
+  requestAnimationFrame(()=>bars.forEach(b=>{b.style.transition='';b.style.width=b.dataset.w}));
 }
 
 document.querySelector('.board').addEventListener('click',ev=>{
@@ -572,11 +617,12 @@ function renderList(){
   const show=rows.slice(0,st.shown);
   $('list').innerHTML=show.map(item).join('')+(rows.length>show.length?`<div class="more"><button class="btn" type="button" id="more">Show ${Math.min(40,rows.length-show.length)} more of ${rows.length-show.length}</button></div>`:'');
   openIds.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true});
+  if(!REDUCED())[...$('list').querySelectorAll('.item:not([open])')].slice(0,12).forEach((d,i)=>{d.classList.add('in');d.style.setProperty('--i',i)});
   const m=$('more');if(m)m.onclick=()=>{st.shown+=40;renderList();toast(`Showing ${Math.min(st.shown,rows.length)} of ${rows.length}`)};
 }
 
 function render(){
-  syncSeg($('frisk'),st.risk);syncSeg($('fkind'),st.kind);
+  syncSeg($('theme'),themeNow());syncSeg($('frisk'),st.risk);syncSeg($('fkind'),st.kind);
   $('fsys').value=st.system;$('fstat').value=st.status;
   $('reset').disabled=!(st.q||st.system||st.risk||st.kind||st.status);
   renderCharts();renderList();renderWeb();refreshCount();if($('radar').firstChild)recolorRadar();
@@ -594,7 +640,7 @@ $('fsys').addEventListener('change',ev=>set('system',ev.target.value,true));
 $('fstat').addEventListener('change',ev=>set('status',ev.target.value,true));
 $('sort').addEventListener('change',ev=>{st.sort=ev.target.value;renderList();toast(ev.target.selectedOptions[0].textContent)});
 $('reset').addEventListener('click',reset);
-addEventListener('resize',()=>{syncSeg($('frisk'),st.risk);syncSeg($('fkind'),st.kind)});
+addEventListener('resize',()=>{syncSeg($('theme'),themeNow());syncSeg($('frisk'),st.risk);syncSeg($('fkind'),st.kind)});
 addEventListener('claude:export',ev=>ev.detail.setRows('#list',E.filter(e=>match(e)).sort(sorters[st.sort]).map(e=>({
   Title:e.title,System:e.system,Risk:RL[e.risk],Kind:KL[e.kind],Status:SL[e.status],Confidence:e.confidence,Symbol:e.symbol||'',
   Why:e.why||'',Evidence:(e.evidence||[]).join('; '),'How to check':e.how_to_check||'',File:e.file,...(live.canEdit?{Notes:live.notes[e.id]||''}:{})}))));
