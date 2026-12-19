@@ -7,6 +7,8 @@
                                                       # warns when a symbol already has an entry)
   scripts/dbtool.py check                             # validate every entry, exit 1 on errors
   scripts/dbtool.py build                             # check, then write dist/, INDEX.md, site/index.html
+  scripts/dbtool.py seal-site OUT.html                # the GitHub Pages copy of the page: each critical entry's
+                                                      # locked details encrypted with $CRITICAL_KEY (left out if unset)
 
 Coordination between agents (see AGENTS.md):
   scripts/dbtool.py claim SLUG --agent NAME --area "TEXT" [--symbols A,B] [--days N]
@@ -15,7 +17,7 @@ Coordination between agents (see AGENTS.md):
   scripts/dbtool.py release SLUG                      # delete claims/SLUG.yaml when the batch is merged
   scripts/dbtool.py overlap SYMBOL_OR_TEXT            # show existing entries and claims that mention it
 """
-import csv, datetime, json, re, sys
+import base64, csv, datetime, json, os, re, sys
 from pathlib import Path
 import yaml
 
@@ -31,11 +33,19 @@ SYSTEMS = {
     "World generation": "worldgen",
 }
 KINDS = {"bug", "audit"}
-LEVELS = ["high", "medium", "low"]
+LEVELS = ["high", "medium", "low"]                   # confidence
+RISKS = ["critical", "high", "medium", "low"]         # risk; critical needs a passing automated test
+# critical = may crash or break a server, or duplicate items. It is only accepted with an automated test that
+# reproduces the bug: a script in tests/ that a machine runs (for example a headless dedicated server or a game test).
+TEST_FIELDS = ["script", "command", "result", "date", "shows"]
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+# A critical entry's details are how to reproduce it, so no generated or public file holds them in plain text.
+LOCKED_NOTE = "Locked: the details of a critical entry are only on the GitHub Pages site, behind its unlock code."
+PBKDF2_ITERATIONS = 600_000
 STATUSES = ["none", "investigating", "reproduced", "reported", "fixed", "notbug"]
 REQUIRED = ["id", "title", "system", "kind", "risk", "confidence", "status", "symbol", "location",
             "why", "evidence", "recent_change", "mojira", "how_to_check", "source", "added"]
-ORDER = REQUIRED + ["tags", "rank"]
+ORDER = REQUIRED + ["tags", "rank", "automated_test"]
 SHORT = {"sys": "system", "conf": "confidence", "loc": "symbol", "at": "location", "ev": "evidence",
          "change": "recent_change", "next": "how_to_check"}
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -98,9 +108,11 @@ def validate(entries):
             errs.append(f"{where}: file is not in bugs/{SYSTEMS[e['system']]}/")
         if e.get("kind") not in KINDS:
             errs.append(f"{where}: kind must be one of {sorted(KINDS)}")
-        for k in ("risk", "confidence"):
-            if e.get(k) not in LEVELS:
-                errs.append(f"{where}: {k} must be one of {LEVELS}")
+        if e.get("risk") not in RISKS:
+            errs.append(f"{where}: risk must be one of {RISKS}")
+        if e.get("confidence") not in LEVELS:
+            errs.append(f"{where}: confidence must be one of {LEVELS}")
+        errs += check_test(e, where)
         if e.get("status") not in STATUSES:
             errs.append(f"{where}: status must be one of {STATUSES}")
         if not isinstance(e.get("evidence"), list):
@@ -114,6 +126,115 @@ def validate(entries):
             if isinstance(v, str) and CODE_RE.search(v):
                 errs.append(f"{where}: {k} looks like pasted code; describe the behaviour and cite file:line instead")
     return errs
+
+
+def check_test(e, where):
+    """A critical entry must record a passing automated test whose script is in tests/."""
+    t = e.get("automated_test")
+    errs = []
+    if t is None:
+        if e.get("risk") == "critical":
+            errs.append(f"{where}: risk critical needs automated_test (script, command, result: pass, date, shows); "
+                        "see tests/README.md")
+        return errs
+    if not isinstance(t, dict):
+        return [f"{where}: automated_test must be a mapping with {TEST_FIELDS}"]
+    for k in TEST_FIELDS:
+        if t.get(k) in (None, ""):
+            errs.append(f"{where}: automated_test is missing {k}")
+    script = str(t.get("script", ""))
+    if script and not (script.startswith("tests/") and (ROOT / script).is_file()):
+        errs.append(f"{where}: automated_test.script must be a file under tests/ in this repo, got {script!r}")
+    if t.get("result") not in ("pass", "fail"):
+        errs.append(f"{where}: automated_test.result must be pass (the bug reproduced) or fail")
+    if t.get("date") and not DATE_RE.match(str(t["date"])):
+        errs.append(f"{where}: automated_test.date must be YYYY-MM-DD")
+    if e.get("risk") == "critical" and t.get("result") != "pass":
+        errs.append(f"{where}: risk critical needs automated_test.result: pass")
+    if isinstance(t.get("shows"), str) and CODE_RE.search(t["shows"]):
+        errs.append(f"{where}: automated_test.shows looks like pasted code")
+    return errs
+
+
+def locked_payload(e):
+    return {"why": e.get("why"), "evidence": e.get("evidence"), "how_to_check": e.get("how_to_check"),
+            "automated_test": e.get("automated_test")}
+
+
+def public_entry(e):
+    """What generated files may hold for an entry: a critical entry's details are replaced by a note."""
+    if e.get("risk") != "critical":
+        return e
+    t = e.get("automated_test") or {}
+    return e | {"why": LOCKED_NOTE, "evidence": [], "how_to_check": "Locked.", "locked": True,
+                "automated_test": {"result": t.get("result"), "date": t.get("date")}}
+
+
+def secret_strings(entries):
+    out = []
+    for e in entries:
+        if e.get("risk") != "critical":
+            continue
+        t = e.get("automated_test") or {}
+        for v in [e.get("why"), e.get("how_to_check"), t.get("command"), t.get("shows"), t.get("script")] + list(e.get("evidence") or []):
+            if not isinstance(v, str):
+                continue
+            # whole value and each sentence, so a copied fragment is caught too
+            for part in [v] + re.split(r"(?<=[.;:])\s+", v):
+                part = part.strip()
+                public = " ".join(str(e.get(k, "")) for k in ("title", "symbol", "location"))
+                if len(part) >= 24 and part not in public:
+                    out.append((e["id"], part))
+    return out
+
+
+def check_leaks(entries, files=None):
+    """Fail if any generated file holds a critical entry's details in plain text."""
+    files = files or [DIST / "bugs.json", DIST / "bugs.csv", ROOT / "INDEX.md", ROOT / "site" / "index.html"]
+    errs = []
+    for f in files:
+        if not Path(f).exists():
+            continue
+        text = Path(f).read_text()
+        for i, v in secret_strings(entries):
+            if v in text or json.dumps(v, ensure_ascii=False)[1:-1] in text:
+                errs.append(f"{Path(f).name}: holds locked details of critical entry {i} in plain text")
+    return errs
+
+
+def seal(payload, key):
+    """AES-256-GCM under a PBKDF2-SHA256 key, readable with the browser's Web Crypto (see site/template.html)."""
+    from cryptography.hazmat.primitives import hashes
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+    salt, iv = os.urandom(16), os.urandom(12)
+    k = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=PBKDF2_ITERATIONS).derive(key.encode())
+    ct = AESGCM(k).encrypt(iv, json.dumps(payload, ensure_ascii=False).encode(), None)
+    b = lambda x: base64.b64encode(x).decode()
+    return {"v": 1, "kdf": "PBKDF2-SHA256", "iter": PBKDF2_ITERATIONS, "salt": b(salt), "iv": b(iv), "ct": b(ct)}
+
+
+def cmd_seal_site(out):
+    entries = load_all()
+    errs = validate(entries)
+    if errs:
+        sys.exit("\n".join(errs))
+    entries.sort(key=sort_key)
+    key = os.environ.get("CRITICAL_KEY", "")
+    clean = []
+    for e in entries:
+        c = {k: v for k, v in public_entry(e).items() if k != "_path"} | {"file": e["_path"]}
+        if e.get("risk") == "critical" and key:
+            c["sealed"] = seal(locked_payload(e), key)
+        clean.append(c)
+    if not key and any(e.get("risk") == "critical" for e in entries):
+        print("CRITICAL_KEY is not set: critical entries go out with their details left out.")
+    write_site(clean, Path(out))
+    errs = check_leaks(entries, [Path(out)])
+    if errs:
+        Path(out).unlink()
+        sys.exit("\n".join(errs))
+    print(f"{out}: {sum('sealed' in c for c in clean)} critical entries sealed")
 
 
 def symbols_of(e):
@@ -200,7 +321,7 @@ def cmd_overlap(text):
 
 
 def sort_key(e):
-    return (LEVELS.index(e["risk"]), e["kind"] != "bug", LEVELS.index(e["confidence"]), e.get("rank", 999), e["id"])
+    return (RISKS.index(e["risk"]), e["kind"] != "bug", LEVELS.index(e["confidence"]), e.get("rank", 999), e["id"])
 
 
 def cmd_build():
@@ -210,22 +331,28 @@ def cmd_build():
         sys.exit("\n".join(errs))
     entries.sort(key=sort_key)
     DIST.mkdir(exist_ok=True)
-    clean = [{k: v for k, v in e.items() if k != "_path"} | {"file": e["_path"]} for e in entries]
+    clean = [{k: v for k, v in public_entry(e).items() if k != "_path"} | {"file": e["_path"]} for e in entries]
     (DIST / "bugs.json").write_text(json.dumps({"game_version": GAME_VERSION, "count": len(clean), "entries": clean},
                                                indent=1, ensure_ascii=False) + "\n")
     cols = ["id", "title", "system", "kind", "risk", "confidence", "status", "symbol", "location", "why",
-            "evidence", "recent_change", "mojira", "how_to_check", "tags", "source", "added", "file"]
+            "evidence", "recent_change", "mojira", "how_to_check", "tags", "source", "added", "file", "automated_test"]
     with open(DIST / "bugs.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(cols)
         for e in clean:
-            w.writerow(["; ".join(e.get(c, [])) if c in ("evidence", "tags") else e.get(c, "") for c in cols])
+            t = e.get("automated_test") or {}
+            row = {"automated_test": f"{t.get('result')} {t.get('date')} {t.get('script')}" if t else ""}
+            w.writerow([row[c] if c in row else "; ".join(e.get(c, [])) if c in ("evidence", "tags") else e.get(c, "")
+                        for c in cols])
     write_index(entries)
     write_site(clean)
+    errs = check_leaks(entries)
+    if errs:
+        sys.exit("\n".join(errs))
     print(f"{len(entries)} entries OK -> dist/bugs.json, dist/bugs.csv, INDEX.md, site/index.html")
 
 
-def write_site(clean):
+def write_site(clean, out=None):
     """Embed the entries into site/template.html so the tracker page is one self-contained file."""
     tpl = ROOT / "site" / "template.html"
     if not tpl.exists():
@@ -236,7 +363,7 @@ def write_site(clean):
     html = tpl.read_text()
     if "/*BUGS_JSON*/null" not in html:
         sys.exit("site/template.html: data placeholder missing")
-    (ROOT / "site" / "index.html").write_text(html.replace("/*BUGS_JSON*/null", data))
+    (out or ROOT / "site" / "index.html").write_text(html.replace("/*BUGS_JSON*/null", data))
 
 
 def write_index(entries):
@@ -245,7 +372,7 @@ def write_index(entries):
          "Generated by `scripts/dbtool.py build` from the files in `bugs/`. Do not edit by hand.", "",
          f"**{len(entries)} entries.** "
          + " · ".join(f"{k}: {v}" for k, v in tally("kind").items()) + " · risk "
-         + ", ".join(f"{k} {tally('risk').get(k, 0)}" for k in LEVELS) + " · status "
+         + ", ".join(f"{k} {tally('risk').get(k, 0)}" for k in RISKS) + " · status "
          + ", ".join(f"{k} {v}" for k, v in tally("status").items()), "",
          "Contributed by: " + ", ".join(f"{k} {v}" for k, v in sorted(tally("source").items())), "",
          "Sorted by risk, then suspected bugs before audit areas, then confidence. "
@@ -289,10 +416,15 @@ if __name__ == "__main__":
     elif a[0] == "overlap":
         cmd_overlap(" ".join(a[1:]))
     elif a[0] == "check":
-        errs = validate(load_all()) + validate_claims()
-        print("\n".join(errs) or f"{len(load_all())} entries OK")
+        entries = load_all()
+        errs = validate(entries) + validate_claims() + check_leaks(entries)
+        print("\n".join(errs) or f"{len(entries)} entries OK")
         sys.exit(1 if errs else 0)
     elif a[0] == "build":
         cmd_build()
+    elif a[0] == "seal-site":
+        if len(a) < 2:
+            sys.exit(__doc__)
+        cmd_seal_site(a[1])
     else:
         sys.exit(__doc__)

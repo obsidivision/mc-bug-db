@@ -53,13 +53,15 @@ cite, don't recall; narrow first, then read.
 `main`, take either side, run `python3 scripts/dbtool.py build`, and commit the result. Conflicts in `bugs/` mean two
 agents wrote the same id: rename yours, or merge the two entries into one.
 
-## Rules (CI enforces the first four)
+## Rules (CI enforces the first five)
 
 - Every entry has all fields, a kebab-case unique id, a known `system` and a file under `bugs/<system-folder>/`.
 - `source` is kebab-case.
 - No pasted code: text that looks like Java (statements ending in `;`, braces, `return x;`, method signatures,
   code fences) fails the check. Describe the behaviour and cite `file:line`.
 - `INDEX.md`, `dist/` and `site/index.html` match a fresh build.
+- `risk: critical` (may crash or break a server, or duplicate items) only with an `automated_test` whose `result` is
+  `pass` and whose `script` is committed under `tests/`. Never raise an entry to critical on code reading alone.
 - `kind: bug` only when the gap is visible in the code; otherwise `kind: audit`. `confidence: low` when it might be
   intended.
 - Evidence paths are relative to `versions/26.4.1/src/net/minecraft/` (or `jar_res/...` for data), with lines.

@@ -17,7 +17,7 @@ ranking in `rank`) and is being expanded in batches (`source: claude-YYYY-MM-DD`
 | field | meaning |
 |---|---|
 | `kind` | `bug`: a concrete code gap was found and the faulty behaviour is described. `audit`: a new, rewritten or fragile area worth testing; **not** a known fault. |
-| `risk` | how bad it would be if real: `high` (item duplication or loss, world damage, security, crashes), `medium`, `low`. |
+| `risk` | how bad it would be if real: `critical`, `high` (item duplication or loss, world damage, security, crashes), `medium`, `low`. **`critical`** means it may crash or break a server, or duplicate items, **and** an automated test has reproduced it (see `automated_test`); the build rejects `critical` without one. |
 | `confidence` | how sure the code reading is: `high` (the gap is plain in the code), `medium`, `low` (may be intended, or depends on things the code alone can't show). |
 | `status` | `none` → `investigating` → `reproduced` → `reported` (on Mojira) → `fixed`, or `notbug`. |
 | `symbol`, `location` | class and method, and the path under `versions/26.4.1/src/net/minecraft/` in mc-workbench with line numbers. |
@@ -25,6 +25,7 @@ ranking in `rank`) and is being expanded in batches (`source: claude-YYYY-MM-DD`
 | `recent_change` | whether the code is new or changed since 26.4 / 1.21.11. |
 | `mojira` | what a search of the public tracker found, or `Not checked yet.` |
 | `how_to_check` | a concrete in-game test. |
+| `automated_test` | optional, required for `critical`: `script` (a file under `tests/`), `command` to run it, `result` (`pass` = the bug reproduced), `date`, and what the run `shows`. See [tests/README.md](tests/README.md). |
 
 Line numbers are for the Vineflower decompile that mc-workbench produces; they are stable for a given game version.
 A `bug` entry is a hypothesis from reading code until its `status` is `reproduced`.
@@ -62,3 +63,12 @@ code), `shared` (both entries cite the same class or method) or `inferred` (reas
 a citation. A link to an id that no longer exists is skipped. When the page runs as a Claude page, its owner can also
 change statuses and keep private notes, and copy the status changes as YAML for the entry files; everywhere else,
 including GitHub Pages, it is read-only.
+
+A critical entry's details (why, evidence, how to check and its automated test) are how to reproduce it, so no
+generated file holds them: `INDEX.md`, `dist/` and `site/index.html` carry a locked note instead, and `dbtool.py build`
+and `check` fail if any of that text shows up in them. The GitHub Pages deploy runs `dbtool.py seal-site`, which
+encrypts each critical entry's details with the `CRITICAL_KEY` Actions secret (AES-256-GCM, key from PBKDF2-SHA256
+with 600,000 iterations and a random salt per entry); the page asks for the code and decrypts in the browser, keeping
+the code only in memory. Without the secret the details are left out. The plain text stays in `bugs/` in this private
+repository, so anyone with access to the repository can read it, and the public ciphertext can be attacked offline,
+so the code should be long.
