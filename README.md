@@ -53,3 +53,5 @@ generated files. `INDEX.md` lists how many entries each source contributed.
 `site/index.html` is a single-file tracker page: charts by system, risk, kind and status (each split by risk), filters,
 search and the full entry list with citations. `dbtool.py build` regenerates it from `site/template.html` and the
 entries, so it never needs editing by hand. It contains descriptions and file:line citations only, no game code.
+`.github/workflows/pages.yml` deploys it to GitHub Pages on every push to `main` once Pages is turned on
+(Settings > Pages > Source: GitHub Actions). The Pages site is public to anyone with the link.

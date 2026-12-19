@@ -1,0 +1,53 @@
+name: pages
+# Publishes site/index.html (the tracker page) to GitHub Pages.
+# Turn it on in Settings > Pages > Source: GitHub Actions. Until then the deploy is skipped, so this stays green.
+# The Pages site is public to anyone with the link, even though the repository is private.
+on:
+  push:
+    branches: [main]
+    paths: [site/**, dist/**, .github/workflows/pages.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Is Pages turned on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${{ github.repository }}/pages" --jq .build_type > build_type 2>/dev/null; then
+            echo "Pages build type: $(cat build_type)"
+            echo "on=$( [ "$(cat build_type)" = workflow ] && echo true || echo false )" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Pages is not turned on; skipping the deploy."
+            echo "on=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.pages.outputs.on == 'true'
+      - name: Build and check the page
+        if: steps.pages.outputs.on == 'true'
+        run: |
+          pip install pyyaml
+          python3 scripts/dbtool.py build
+          git diff --exit-code -- site/index.html
+          mkdir _site && cp site/index.html _site/index.html
+      - uses: actions/configure-pages@v5
+        if: steps.pages.outputs.on == 'true'
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.on == 'true'
+        with:
+          path: _site
+      - id: deploy
+        if: steps.pages.outputs.on == 'true'
+        uses: actions/deploy-pages@v4
