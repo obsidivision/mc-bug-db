@@ -12,7 +12,7 @@
 --h:light-dark(#1b1a18,#f2f2ef);--ink:light-dark(#363531,#d9d9d4);--sec:light-dark(#65645f,#a3a29c);--mut:light-dark(#888782,#8a8984);
 --grid:light-dark(#e7e7e7,#303030);
 --a5:light-dark(#2370cd,#338ced);--a6:light-dark(#1b64be,#519ced);--a7:light-dark(#1757ac,#84b9f3);
---r-low:light-dark(#84b9f3,#1757ac);--r-medium:light-dark(#257de0,#338ced);--r-high:light-dark(#0e3d7e,#b6d5f8);
+--r-low:light-dark(#84b9f3,#1757ac);--r-medium:light-dark(#257de0,#338ced);--r-high:light-dark(#0e3d7e,#b6d5f8);--r-critical:light-dark(#e5121a,#ff5a5f);
 --tip:#1b1a18;--tipink:#f2f2ef;
 --shadow:0 1px 2px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.04);
 --ease:cubic-bezier(.2,.8,.2,1)}
@@ -97,7 +97,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .risk{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
 .gauge{display:inline-flex;gap:2px;align-items:flex-end}
 .gauge i{width:4px;border-radius:2px;background:var(--wash)}
-.gauge i:nth-child(1){height:6px}.gauge i:nth-child(2){height:10px}.gauge i:nth-child(3){height:14px}
+.gauge i:nth-child(1){height:6px}.gauge i:nth-child(2){height:9px}.gauge i:nth-child(3){height:12px}.gauge i:nth-child(4){height:15px}
+.risk.crit{color:var(--r-critical);font-weight:600}
+.tag.crit{background:var(--r-critical);color:#fff}
+.autotest{border:1px solid var(--edge);border-radius:10px;padding:12px 14px;background:var(--page)}
 .body{padding:8px 24px 24px calc(6.5em + 40px);display:grid;gap:16px;max-width:calc(72ch + 6.5em + 64px)}
 .body h4{margin:0 0 4px;font-size:13px;color:var(--sec);font-weight:600}
 .body ul{margin:0;padding-left:18px}
@@ -124,7 +127,7 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
 .body{padding:8px 16px 24px}.search{max-width:none;flex-basis:100%}.figs{gap:24px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:1ms!important;animation:none!important}}
 /* web of connected parts */
-:root{--st-none:light-dark(#c9c9c4,#4a4a46);--st-investigating:light-dark(#d18a00,#f2a600);--st-reproduced:light-dark(#dc3c3d,#e24d4e);--st-reported:light-dark(#257de0,#338ced);--st-fixed:light-dark(#0a8a1f,#0aac23);--st-notbug:light-dark(#a9a8a3,#6f6e69);--edge-call:light-dark(#8a8984,#8f8e88);--edge-shared:light-dark(#c4c3be,#55544f);--hub:light-dark(#1b1a18,#f2f2ef)}
+:root{--st-none:light-dark(#c9c9c4,#4a4a46);--st-investigating:light-dark(#d18a00,#a87000);--st-reproduced:light-dark(#a3278f,#d65cbf);--st-reported:light-dark(#257de0,#338ced);--st-fixed:light-dark(#0a8a1f,#0aac23);--st-notbug:light-dark(#a9a8a3,#6f6e69);--edge-call:light-dark(#8a8984,#8f8e88);--edge-shared:light-dark(#c4c3be,#55544f);--hub:light-dark(#1b1a18,#f2f2ef)}
 .web{margin-top:64px}
 .webhead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
 .webhead p{color:var(--sec);margin-top:4px;max-width:62ch}
@@ -222,7 +225,8 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
 .livestate.on i{background:var(--st-fixed)}
 .livestate.on i::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--st-fixed);animation:pulse 2s var(--ease) infinite}
 @keyframes pulse{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.8);opacity:0}}
-.livestats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.livestats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.livestats b.crit{color:var(--r-critical)}
 .livestats b{display:block;font-size:22px;font-weight:700;color:var(--h);letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
 .livestats span{font-size:13px;color:var(--sec)}
 .feed{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid var(--div)}
@@ -238,7 +242,7 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
 .feed p{color:var(--ink)}
 .feednote{font-size:12px;color:var(--mut)}
 @media (max-width:900px){.livepanel{grid-template-columns:minmax(0,1fr)}.radarbox{border-right:0;border-bottom:1px solid var(--div)}}
-@media (max-width:600px){.livestats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.livestats b{font-size:18px}.feedbox{padding:16px}}
+@media (max-width:600px){.livestats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.livestats b{font-size:18px}.feedbox{padding:16px}}
 @media (prefers-reduced-motion:reduce){.rd-sweep,.blip circle.b,.blip circle.r,.livestate.on i::after,.feed li.new{animation:none!important}.blip circle.b{opacity:1}}
 </style>
 </head>
@@ -398,8 +402,8 @@ const LINKS = [
 <script>
 {
 const E = DB.entries;
-const RISKS = ['high','medium','low'];
-const RL = {high:'High',medium:'Medium',low:'Low'};
+const RISKS = ['critical','high','medium','low'];
+const RL = {critical:'Critical',high:'High',medium:'Medium',low:'Low'};
 const KINDS = ['bug','audit'];
 const KL = {bug:'Bug',audit:'Audit area'};
 const STATS = ['none','investigating','reproduced','reported','fixed','notbug'];
@@ -511,13 +515,13 @@ board.addEventListener('focusout',hideTip);
 addEventListener('scroll',hideTip,{passive:true});
 
 // list
-const rank={high:0,medium:1,low:2},krank={bug:0,audit:1};
+const rank={critical:0,high:1,medium:2,low:3},krank={bug:0,audit:1};
 const sorters={
   risk:(a,b)=>rank[a.risk]-rank[b.risk]||krank[a.kind]-krank[b.kind]||rank[a.confidence]-rank[b.confidence]||a.title.localeCompare(b.title),
   system:(a,b)=>a.system.localeCompare(b.system)||rank[a.risk]-rank[b.risk]||a.title.localeCompare(b.title),
   new:(a,b)=>b.added.localeCompare(a.added)||rank[a.risk]-rank[b.risk]||a.title.localeCompare(b.title),
   title:(a,b)=>a.title.localeCompare(b.title)};
-const gauge=r=>`<span class="risk"><span class="gauge" aria-hidden="true">${[2,1,0].map(i=>`<i style="${rank[r]<=i?`background:var(--r-${r})`:''}"></i>`).join('')}</span>${RL[r]}</span>`;
+const gauge=r=>`<span class="risk${r==='critical'?' crit':''}"><span class="gauge" aria-hidden="true">${[3,2,1,0].map(i=>`<i style="${rank[r]<=i?`background:var(--r-${r})`:''}"></i>`).join('')}</span>${RL[r]}</span>`;
 const SI={none:'<circle cx="12" cy="12" r="8"/>',investigating:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',reproduced:'<circle cx="12" cy="12" r="8"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',reported:'<path d="M4 12 20 4l-4 16-4-7z"/>',fixed:'<path d="m5 12 4.5 4.5L19 7"/>',notbug:'<path d="M6 6l12 12M18 6 6 18"/>'};
 const sicon=s=>`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SI[s]}</svg>`;
 function item(e){
@@ -526,7 +530,7 @@ function item(e){
   `<div class="meta"><span class="tag${e.kind==='bug'?' bug':''}">${KL[e.kind]}</span><span class="tag">${sicon(e.status)}${SL[e.status]}</span></div></summary>`+
   `<div class="body">${liveHTML(e)}${f('Why it looks wrong',e.why)}`+
   ((e.evidence||[]).length?`<div><h4>Evidence</h4><ul>${e.evidence.map(v=>`<li class="cite">${esc(v)}</li>`).join('')}</ul></div>`:'')+
-  f('How to check',e.how_to_check)+f('Recent change',e.recent_change)+f('Bug tracker',e.mojira)+connHTML(e)+
+  f('How to check',e.how_to_check)+f('Recent change',e.recent_change)+f('Bug tracker',e.mojira)+testHTML(e)+connHTML(e)+
   `<div class="facts"><span>Confidence <b>${RL[e.confidence]||esc(e.confidence)}</b></span><span>Added <b>${esc(fmtDate(e.added))}</b></span><span>Source <b>${esc(e.source)}</b></span><span>File <b class="cite">${esc(e.file)}</b></span></div></div></details>`;
 }
 function renderList(){
@@ -568,6 +572,8 @@ E.forEach(e=>{e.yamlStatus=e.status});
 const live={db:null,canEdit:false,notes:{},over:{},drafts:{}};
 const SCOLOR=s=>`var(--st-${s})`;
 const HOLLOW=new Set(['fixed','notbug']);
+const fillOf=e=>e.risk==='critical'?'var(--r-critical)':SCOLOR(e.status);
+function testHTML(e){const t=e.automated_test;if(!t)return '';return `<div class="autotest"><h4>Automated test: ${t.result==='pass'?'reproduced':'did not reproduce'} on ${esc(t.date)}</h4><p>${esc(t.shows)}</p><p class="cite" style="margin-top:6px">${esc(t.command)}</p></div>`}
 const statusDot=s=>`<span class="dotk${HOLLOW.has(s)?' hollow':''}" style="${HOLLOW.has(s)?'color':'background'}:${SCOLOR(s)}"></span>`;
 function applyStatus(id,s){const e=E.find(x=>x.id===id);if(!e||!STATS.includes(s))return;live.over[id]=s;e.status=s}
 function changedList(){return E.filter(e=>e.status!==e.yamlStatus)}
@@ -583,7 +589,7 @@ const ORDER=['Cross-dimension','Chunks & world','Blocks & redstone','Items & tra
 const SYSO=[...ORDER.filter(s=>SYS.includes(s)),...SYS.filter(s=>!ORDER.includes(s))];
 const VW=1000,VH=640;
 const anchors={};SYSO.forEach((s,i)=>{const a=-Math.PI/2+i/SYSO.length*Math.PI*2;anchors[s]={x:VW/2+Math.cos(a)*360,y:VH/2+Math.sin(a)*225,a}});
-const RAD={high:9,medium:6.5,low:4.5};
+const RAD={critical:11,high:9,medium:6.5,low:4.5};
 const nr=n=>n.hub?7:RAD[n.e.risk];
 const nsys=n=>n.hub?n.h.sys:n.e.system;
 const nanc=n=>{const a=anchors[nsys(n)];if(n.hub&&n.h.sys2){const b=anchors[n.h.sys2];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2}}return a};
@@ -630,10 +636,10 @@ function drawGraph(){
   const labels=[];
   NODES.forEach(n=>{
     const x=sx(n.x),y=sy(n.y),r=nr(n);
-    const cls=['n',n.hub?'hub':'',!n.hub&&HOLLOW.has(n.e.status)?'hollow':'',on.has(n.id)?'on':'',W.sel===n.id?'sel':'',!n.hub&&!match(n.e)?'off':''].filter(Boolean).join(' ');
+    const cls=['n',n.hub?'hub':'',!n.hub&&HOLLOW.has(n.e.status)&&n.e.risk!=='critical'?'hollow':'',on.has(n.id)?'on':'',W.sel===n.id?'sel':'',!n.hub&&!match(n.e)?'off':''].filter(Boolean).join(' ');
     const lab=n.hub?`${n.h.label}, shared code`:`${n.e.title}, ${RL[n.e.risk]} risk, ${SL[n.e.status]}`;
     const shape=n.hub?`<rect x="${(x-r).toFixed(1)}" y="${(y-r).toFixed(1)}" width="${2*r}" height="${2*r}" rx="3" fill="var(--hub)"/>`
-      :`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${SCOLOR(n.e.status)}" ${HOLLOW.has(n.e.status)?`style="stroke:${SCOLOR(n.e.status)}"`:''}/>`;
+      :`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fillOf(n.e)}" ${HOLLOW.has(n.e.status)&&n.e.risk!=='critical'?`style="stroke:${SCOLOR(n.e.status)}"`:''}/>`+(n.e.risk==='critical'?`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r+4}" fill="none" style="stroke:var(--r-critical);stroke-width:1.5"/>`:'');
     out+=`<g class="${cls}" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(lab)}" aria-pressed="${W.sel===n.id}"><circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(12,r+6)}"/>${shape}</g>`;
     if(showLabel(n))labels.push({n,x,y,r});
   });
@@ -681,7 +687,7 @@ function drawWebTable(){
 function drawLegend(){
   const used=STATS.filter(s=>E.some(e=>e.status===s));
   $('wlegend').innerHTML=used.map(s=>`<span>${statusDot(s)}${SL[s]}</span>`).join('')+
-    `<span><span class="sq"></span>Shared code</span><span>Dot size shows risk</span>`;
+    `<span><span class="dotk" style="background:var(--r-critical);box-shadow:0 0 0 2px var(--surf),0 0 0 3.5px var(--r-critical)"></span>Critical, any status</span><span><span class="sq"></span>Shared code</span><span>Dot size shows risk</span>`;
 }
 function renderWeb(){drawGraph();drawInspector();drawLegend();drawWebTable()}
 function selectNode(id,scroll){W.sel=id;W.hover=null;renderWeb();if(scroll)$('webh').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});snap()}
@@ -752,7 +758,7 @@ function boot(d){if(d?.sel&&d.sel in NI)W.sel=d.sel;Object.assign(live.drafts,d?
 const RD={events:[],lastAt:{},period:6};
 const hashf=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return ((h>>>0)%10000)/10000};
 const SHORT={'Cross-dimension':'Cross-dimension','Chunks & world':'Chunks','Blocks & redstone':'Blocks','Items & trading':'Items','Entities':'Entities','Player & inventory':'Player','Network':'Network'};
-const RBAND={high:[28,62],medium:[72,108],low:[118,146]};
+const RBAND={critical:[10,26],high:[38,62],medium:[72,108],low:[118,146]};
 function blipPos(e){
   const i=SYSO.indexOf(e.system),n=SYSO.length,span=360/n;
   const ang=-90+i*span+span*.12+hashf(e.id)*span*.76;
@@ -761,7 +767,7 @@ function blipPos(e){
 }
 function drawRadar(){
   const n=SYSO.length,span=360/n;let o='<defs><linearGradient id="rdg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--a5)" stop-opacity="0"/><stop offset="1" stop-color="var(--a5)" stop-opacity=".22"/></linearGradient></defs>';
-  [62,108,146].forEach((r,i)=>{o+=`<circle class="rd-ring" r="${r}"/>`;o+=`<text class="rd-ringlab" x="4" y="${-r+12}">${['High','Medium','Low'][i]}</text>`});
+  [30,62,108,146].forEach((r,i)=>{o+=`<circle class="rd-ring" r="${r}"/>`;if(i)o+=`<text class="rd-ringlab" x="4" y="${-r+12}">${['','High','Medium','Low'][i]}</text>`});o+=`<circle r="30" style="fill:var(--r-critical);opacity:.07"/>`;
   SYSO.forEach((s,i)=>{const a=(-90+i*span)*Math.PI/180;o+=`<line class="rd-spoke" x1="0" y1="0" x2="${(Math.cos(a)*146).toFixed(1)}" y2="${(Math.sin(a)*146).toFixed(1)}"/>`;
     const m=(-90+(i+.5)*span)*Math.PI/180,lx=Math.cos(m)*160,ly=Math.sin(m)*160;
     o+=`<text class="rd-sys" x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="${Math.abs(lx)<20?'middle':lx>0?'start':'end'}">${esc(SHORT[s]||s)}</text>`});
@@ -769,27 +775,29 @@ function drawRadar(){
   const w=40*Math.PI/180;
   o+=`<g class="rd-sweep"><path d="M0 0 L${(Math.cos(-Math.PI/2-w)*146).toFixed(1)} ${(Math.sin(-Math.PI/2-w)*146).toFixed(1)} A146 146 0 0 1 0 -146 Z"/><line x1="0" y1="0" x2="0" y2="-146"/></g>`;
   E.forEach(e=>{const p=blipPos(e),d=-(RD.period*(1-p.ang/360))%RD.period;
-    o+=`<g class="blip" data-id="${esc(e.id)}" tabindex="0" role="button" aria-label="${esc(e.title)}, ${RL[e.risk]} risk, ${SL[e.status]}" style="--d:${d.toFixed(2)}s;color:${SCOLOR(e.status)}"><circle class="r" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${e.kind==='bug'?4:3}"/><circle class="b" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${e.kind==='bug'?4:3}" fill="${SCOLOR(e.status)}"/></g>`});
+    o+=`<g class="blip" data-id="${esc(e.id)}" tabindex="0" role="button" aria-label="${esc(e.title)}, ${RL[e.risk]} risk, ${SL[e.status]}" style="--d:${d.toFixed(2)}s;color:${fillOf(e)}"><circle class="r" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${e.risk==='critical'?5:e.kind==='bug'?4:3}"/><circle class="b" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${e.risk==='critical'?5:e.kind==='bug'?4:3}" fill="${fillOf(e)}"/></g>`});
   $('radar').innerHTML=o;
   const used=STATS.filter(s=>E.some(e=>e.status===s));
-  $('rdlegend').innerHTML=used.map(s=>`<span><span class="dotk" style="background:${SCOLOR(s)}"></span>${SL[s]}</span>`).join('')+'<span>Larger dot: bug</span>';
+  $('rdlegend').innerHTML=used.map(s=>`<span><span class="dotk" style="background:${SCOLOR(s)}"></span>${SL[s]}</span>`).join('')+'<span><span class="dotk" style="background:var(--r-critical)"></span>Critical, any status</span><span>Larger dot: bug</span>';
 }
-function recolorRadar(){E.forEach(e=>{const gg=document.querySelector(`#radar .blip[data-id="${CSS.escape(e.id)}"]`);if(gg)gg.classList.toggle('off',!match(e));});E.forEach(e=>{const g=document.querySelector(`#radar .blip[data-id="${CSS.escape(e.id)}"]`);if(!g)return;g.style.color=SCOLOR(e.status);g.querySelector('circle.b').setAttribute('fill',SCOLOR(e.status));g.setAttribute('aria-label',`${e.title}, ${RL[e.risk]} risk, ${SL[e.status]}`)})}
+function recolorRadar(){E.forEach(e=>{const gg=document.querySelector(`#radar .blip[data-id="${CSS.escape(e.id)}"]`);if(gg)gg.classList.toggle('off',!match(e));});E.forEach(e=>{const g=document.querySelector(`#radar .blip[data-id="${CSS.escape(e.id)}"]`);if(!g)return;g.style.color=fillOf(e);g.querySelector('circle.b').setAttribute('fill',fillOf(e));g.setAttribute('aria-label',`${e.title}, ${RL[e.risk]} risk, ${SL[e.status]}`)})}
 function flashBlip(id){const g=document.querySelector(`#radar .blip[data-id="${CSS.escape(id)}"]`);if(!g)return;g.classList.remove('fresh');void g.getBBox;requestAnimationFrame(()=>g.classList.add('fresh'))}
 const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000);if(s<45)return 'just now';const m=s/60;if(m<60)return `${Math.round(m)} min ago`;const h=m/60;if(h<24)return `${Math.round(h)} h ago`;return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
 const srcName=s=>s==='tracker-v1'?'the first tracker':`${s.replace(/-\d{4}-\d{2}-\d{2}$/,'')}`;
-const ICON={status:'<path d="M5 12.5l4 4L19 7"/>',add:'<path d="M12 5v14M5 12h14"/>',flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>'};
-const icon=k=>`<span class="ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg></span>`;
+const ICON={crit:'<path d="M12 8v5M12 16.5h.01"/><circle cx="12" cy="12" r="9"/>',status:'<path d="M5 12.5l4 4L19 7"/>',add:'<path d="M12 5v14M5 12h14"/>',flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>'};
+const icon=k=>`<span class="ic"${k==='crit'?' style="background:var(--r-critical);color:#fff"':''}><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg></span>`;
 function baseEvents(){
   const groups={};E.forEach(e=>{const k=e.source+'|'+e.added;(groups[k]=groups[k]||[]).push(e)});
   const out=Object.values(groups).map(g=>({kind:'add',t:new Date(g[0].added+'T00:00:00').getTime(),dateOnly:true,n:g.length,src:g[0].source,bugs:g.filter(e=>e.kind==='bug').length}));
   E.filter(e=>['reproduced','reported','fixed'].includes(e.yamlStatus)).forEach(e=>out.push({kind:'flag',t:new Date(e.added+'T00:00:00').getTime(),dateOnly:true,id:e.id,status:e.yamlStatus}));
+  E.filter(e=>e.risk==='critical'&&e.automated_test).forEach(e=>out.push({kind:'crit',t:new Date(String(e.automated_test.date)+'T00:00:00').getTime(),dateOnly:true,id:e.id}));
   return out;
 }
 function feedItem(ev,isNew){
   const e=ev.id&&E.find(x=>x.id===ev.id);
   const when=ev.dateOnly?new Date(ev.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):ago(ev.t);
   const body=ev.kind==='status'?`<p><button type="button" data-blip="${esc(ev.id)}">${esc(e?e.title:ev.id)}</button> marked ${esc(SL[ev.status]||ev.status)}</p>`
+    :ev.kind==='crit'?`<p><button type="button" data-blip="${esc(ev.id)}">${esc(e?e.title:ev.id)}</button> is critical: an automated test reproduced it</p>`
     :ev.kind==='flag'?`<p><button type="button" data-blip="${esc(ev.id)}">${esc(e?e.title:ev.id)}</button> is ${esc((SL[ev.status]||ev.status).toLowerCase())} in the database</p>`
     :`<p>${ev.n} ${ev.n===1?'entry':'entries'} added from ${esc(srcName(ev.src))}, ${ev.bugs} of them bugs</p>`;
   return `<li class="${isNew?'new':''}">${icon(ev.kind)}${body}<time datetime="${new Date(ev.t).toISOString()}">${esc(when)}</time></li>`;
@@ -799,8 +807,9 @@ function drawFeed(newKey){
   $('feed').innerHTML=evs.map(ev=>feedItem(ev,newKey&&ev.key===newKey)).join('');
   const reviewed=E.filter(e=>e.status!=='none').length,high=E.filter(e=>e.risk==='high'&&!['fixed','notbug'].includes(e.status)).length;
   const last=Math.max(...RD.events.map(e=>e.t),0);
-  $('livestats').innerHTML=[[`${reviewed} of ${E.length}`,'reviewed'],[high,'high risk open'],[last?ago(last):new Date(Math.max(...E.map(e=>new Date(e.added+'T00:00:00').getTime()))).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),last?'last status change':'last entry added']]
-    .map(([v,l])=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+  const crit=E.filter(e=>e.risk==='critical'&&!['fixed','notbug'].includes(e.status)).length;
+  $('livestats').innerHTML=[[`${reviewed} of ${E.length}`,'reviewed'],[crit,'critical open, tested',crit?'crit':''],[high,'high risk open'],[last?ago(last):new Date(Math.max(...E.map(e=>new Date(e.added+'T00:00:00').getTime()))).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),last?'last status change':'last entry added']]
+    .map(([v,l,c])=>`<div><b class="${c||''}">${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
 }
 function setLive(on){const el=$('livestate');el.classList.toggle('on',on);$('livetxt').textContent=on?'Live':'Snapshot';
   $('livesub').textContent=on?'Status changes show up here and on the radar as they happen.':`A snapshot of the database: ${E.length} entries for Minecraft ${DB.game_version}.`}

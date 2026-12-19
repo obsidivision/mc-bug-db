@@ -23,5 +23,7 @@ call graph for relationships. Never paste Mojang code into this repo: describe b
 - Ids are short kebab-case and unique; the file lives in `bugs/<system-folder>/<id>.yaml`.
 - Every evidence line has a path relative to `versions/26.4.1/src/net/minecraft/` (or `jar_res/...` for data) and lines.
 - Check for an existing entry on the same symbol first; extend it rather than duplicating.
+- `risk: critical` (may crash or break a server, or duplicate items) needs a passing automated test committed under
+  `tests/` and recorded in `automated_test`; see tests/README.md. The build rejects it otherwise.
 - Anything that lets a client crash or overload a server: describe the area only, no payloads, and mark it for
   private reporting to Mojang.

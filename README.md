@@ -17,7 +17,7 @@ ranking in `rank`) and is being expanded in batches (`source: claude-YYYY-MM-DD`
 | field | meaning |
 |---|---|
 | `kind` | `bug`: a concrete code gap was found and the faulty behaviour is described. `audit`: a new, rewritten or fragile area worth testing; **not** a known fault. |
-| `risk` | how bad it would be if real: `high` (item duplication or loss, world damage, security, crashes), `medium`, `low`. |
+| `risk` | how bad it would be if real: `critical`, `high` (item duplication or loss, world damage, security, crashes), `medium`, `low`. **`critical`** means it may crash or break a server, or duplicate items, **and** an automated test has reproduced it (see `automated_test`); the build rejects `critical` without one. |
 | `confidence` | how sure the code reading is: `high` (the gap is plain in the code), `medium`, `low` (may be intended, or depends on things the code alone can't show). |
 | `status` | `none` → `investigating` → `reproduced` → `reported` (on Mojira) → `fixed`, or `notbug`. |
 | `symbol`, `location` | class and method, and the path under `versions/26.4.1/src/net/minecraft/` in mc-workbench with line numbers. |
@@ -25,6 +25,7 @@ ranking in `rank`) and is being expanded in batches (`source: claude-YYYY-MM-DD`
 | `recent_change` | whether the code is new or changed since 26.4 / 1.21.11. |
 | `mojira` | what a search of the public tracker found, or `Not checked yet.` |
 | `how_to_check` | a concrete in-game test. |
+| `automated_test` | optional, required for `critical`: `script` (a file under `tests/`), `command` to run it, `result` (`pass` = the bug reproduced), `date`, and what the run `shows`. See [tests/README.md](tests/README.md). |
 
 Line numbers are for the Vineflower decompile that mc-workbench produces; they are stable for a given game version.
 A `bug` entry is a hypothesis from reading code until its `status` is `reproduced`.

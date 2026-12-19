@@ -31,11 +31,16 @@ SYSTEMS = {
     "World generation": "worldgen",
 }
 KINDS = {"bug", "audit"}
-LEVELS = ["high", "medium", "low"]
+LEVELS = ["high", "medium", "low"]                   # confidence
+RISKS = ["critical", "high", "medium", "low"]         # risk; critical needs a passing automated test
+# critical = may crash or break a server, or duplicate items. It is only accepted with an automated test that
+# reproduces the bug: a script in tests/ that a machine runs (for example a headless dedicated server or a game test).
+TEST_FIELDS = ["script", "command", "result", "date", "shows"]
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 STATUSES = ["none", "investigating", "reproduced", "reported", "fixed", "notbug"]
 REQUIRED = ["id", "title", "system", "kind", "risk", "confidence", "status", "symbol", "location",
             "why", "evidence", "recent_change", "mojira", "how_to_check", "source", "added"]
-ORDER = REQUIRED + ["tags", "rank"]
+ORDER = REQUIRED + ["tags", "rank", "automated_test"]
 SHORT = {"sys": "system", "conf": "confidence", "loc": "symbol", "at": "location", "ev": "evidence",
          "change": "recent_change", "next": "how_to_check"}
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
@@ -98,9 +103,11 @@ def validate(entries):
             errs.append(f"{where}: file is not in bugs/{SYSTEMS[e['system']]}/")
         if e.get("kind") not in KINDS:
             errs.append(f"{where}: kind must be one of {sorted(KINDS)}")
-        for k in ("risk", "confidence"):
-            if e.get(k) not in LEVELS:
-                errs.append(f"{where}: {k} must be one of {LEVELS}")
+        if e.get("risk") not in RISKS:
+            errs.append(f"{where}: risk must be one of {RISKS}")
+        if e.get("confidence") not in LEVELS:
+            errs.append(f"{where}: confidence must be one of {LEVELS}")
+        errs += check_test(e, where)
         if e.get("status") not in STATUSES:
             errs.append(f"{where}: status must be one of {STATUSES}")
         if not isinstance(e.get("evidence"), list):
@@ -113,6 +120,34 @@ def validate(entries):
         for k, v in texts:
             if isinstance(v, str) and CODE_RE.search(v):
                 errs.append(f"{where}: {k} looks like pasted code; describe the behaviour and cite file:line instead")
+    return errs
+
+
+def check_test(e, where):
+    """A critical entry must record a passing automated test whose script is in tests/."""
+    t = e.get("automated_test")
+    errs = []
+    if t is None:
+        if e.get("risk") == "critical":
+            errs.append(f"{where}: risk critical needs automated_test (script, command, result: pass, date, shows); "
+                        "see tests/README.md")
+        return errs
+    if not isinstance(t, dict):
+        return [f"{where}: automated_test must be a mapping with {TEST_FIELDS}"]
+    for k in TEST_FIELDS:
+        if t.get(k) in (None, ""):
+            errs.append(f"{where}: automated_test is missing {k}")
+    script = str(t.get("script", ""))
+    if script and not (script.startswith("tests/") and (ROOT / script).is_file()):
+        errs.append(f"{where}: automated_test.script must be a file under tests/ in this repo, got {script!r}")
+    if t.get("result") not in ("pass", "fail"):
+        errs.append(f"{where}: automated_test.result must be pass (the bug reproduced) or fail")
+    if t.get("date") and not DATE_RE.match(str(t["date"])):
+        errs.append(f"{where}: automated_test.date must be YYYY-MM-DD")
+    if e.get("risk") == "critical" and t.get("result") != "pass":
+        errs.append(f"{where}: risk critical needs automated_test.result: pass")
+    if isinstance(t.get("shows"), str) and CODE_RE.search(t["shows"]):
+        errs.append(f"{where}: automated_test.shows looks like pasted code")
     return errs
 
 
@@ -200,7 +235,7 @@ def cmd_overlap(text):
 
 
 def sort_key(e):
-    return (LEVELS.index(e["risk"]), e["kind"] != "bug", LEVELS.index(e["confidence"]), e.get("rank", 999), e["id"])
+    return (RISKS.index(e["risk"]), e["kind"] != "bug", LEVELS.index(e["confidence"]), e.get("rank", 999), e["id"])
 
 
 def cmd_build():
@@ -214,12 +249,15 @@ def cmd_build():
     (DIST / "bugs.json").write_text(json.dumps({"game_version": GAME_VERSION, "count": len(clean), "entries": clean},
                                                indent=1, ensure_ascii=False) + "\n")
     cols = ["id", "title", "system", "kind", "risk", "confidence", "status", "symbol", "location", "why",
-            "evidence", "recent_change", "mojira", "how_to_check", "tags", "source", "added", "file"]
+            "evidence", "recent_change", "mojira", "how_to_check", "tags", "source", "added", "file", "automated_test"]
     with open(DIST / "bugs.csv", "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(cols)
         for e in clean:
-            w.writerow(["; ".join(e.get(c, [])) if c in ("evidence", "tags") else e.get(c, "") for c in cols])
+            t = e.get("automated_test") or {}
+            row = {"automated_test": f"{t.get('result')} {t.get('date')} {t.get('script')}" if t else ""}
+            w.writerow([row[c] if c in row else "; ".join(e.get(c, [])) if c in ("evidence", "tags") else e.get(c, "")
+                        for c in cols])
     write_index(entries)
     write_site(clean)
     print(f"{len(entries)} entries OK -> dist/bugs.json, dist/bugs.csv, INDEX.md, site/index.html")
@@ -245,7 +283,7 @@ def write_index(entries):
          "Generated by `scripts/dbtool.py build` from the files in `bugs/`. Do not edit by hand.", "",
          f"**{len(entries)} entries.** "
          + " · ".join(f"{k}: {v}" for k, v in tally("kind").items()) + " · risk "
-         + ", ".join(f"{k} {tally('risk').get(k, 0)}" for k in LEVELS) + " · status "
+         + ", ".join(f"{k} {tally('risk').get(k, 0)}" for k in RISKS) + " · status "
          + ", ".join(f"{k} {v}" for k, v in tally("status").items()), "",
          "Contributed by: " + ", ".join(f"{k} {v}" for k, v in sorted(tally("source").items())), "",
          "Sorted by risk, then suspected bugs before audit areas, then confidence. "
