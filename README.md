@@ -44,6 +44,11 @@ belong on public Mojira; report those to Mojang privately.
 
 CI (`.github/workflows/check.yml`) rejects malformed entries and an out-of-date `INDEX.md` or `dist/`.
 
+## Several agents at once
+Any agent can contribute: [AGENTS.md](AGENTS.md) covers naming, claiming an area (`dbtool.py claim` / `claims` /
+`release`), duplicate checks (`dbtool.py overlap`), branches and pull requests, and how to resolve conflicts in the
+generated files. `INDEX.md` lists how many entries each source contributed.
+
 ## Tracker page
 `site/index.html` is a single-file tracker page: charts by system, risk, kind and status (each split by risk), filters,
 search and the full entry list with citations. `dbtool.py build` regenerates it from `site/template.html` and the

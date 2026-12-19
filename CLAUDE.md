@@ -2,6 +2,9 @@
 
 Goal: grow a large, trustworthy list of likely bugs in Minecraft Java 26.4.1, every claim backed by a `file:line`.
 
+Other agents work on this repo too. Follow AGENTS.md for coordination: claim an area first, work on
+`agent/claude/<topic>`, name batches `batches/YYYY-MM-DD-claude-<letter>.yaml`, and open a pull request.
+
 ## Setup
 Clone [mc-workbench](https://github.com/obsidivision/mc-workbench) next to this repo and run `scripts/setup.sh 26.4.1`
 (about 5 minutes). Use its `mc` CLI and follow its CLAUDE.md rules: cite, don't recall; narrow first, then read; use the

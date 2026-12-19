@@ -2,9 +2,18 @@
 """Bug database tool.
 
   scripts/dbtool.py import-seed seed/tracker-v1.yaml   # split a compact seed list into bugs/<system>/<id>.yaml
-  scripts/dbtool.py add FILE.yaml [--source NAME]     # same, for a batch of new entries (refuses duplicate ids)
+  scripts/dbtool.py add FILE.yaml [--source NAME] [--dry-run]
+                                                      # same, for a batch of new entries (refuses duplicate ids,
+                                                      # warns when a symbol already has an entry)
   scripts/dbtool.py check                             # validate every entry, exit 1 on errors
   scripts/dbtool.py build                             # check, then write dist/, INDEX.md, site/index.html
+
+Coordination between agents (see AGENTS.md):
+  scripts/dbtool.py claim SLUG --agent NAME --area "TEXT" [--symbols A,B] [--days N]
+                                                      # write claims/SLUG.yaml so other agents skip the area
+  scripts/dbtool.py claims                            # list claims, marking expired ones
+  scripts/dbtool.py release SLUG                      # delete claims/SLUG.yaml when the batch is merged
+  scripts/dbtool.py overlap SYMBOL_OR_TEXT            # show existing entries and claims that mention it
 """
 import csv, datetime, json, re, sys
 from pathlib import Path
@@ -30,6 +39,12 @@ ORDER = REQUIRED + ["tags", "rank"]
 SHORT = {"sys": "system", "conf": "confidence", "loc": "symbol", "at": "location", "ev": "evidence",
          "change": "recent_change", "next": "how_to_check"}
 ID_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+SOURCE_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")  # e.g. tracker-v1, claude-2026-12-19, <agent>-2027-01-04
+CLAIMS = ROOT / "claims"
+# Prose only: anything that looks like pasted Java is rejected (the repo must never hold Mojang code).
+CODE_RE = re.compile(r"(```|;\s*$|\{\s*$|^\s*\}|\breturn\s+[\w.]+\s*;|\bif\s*\(.*\)\s*\{"
+                     r"|\b(public|private|protected)\s+(static\s+)?[\w<>\[\]]+\s+\w+\s*\(|this\.\w+\s*=)", re.M)
+TEXT_FIELDS = ["title", "symbol", "location", "why", "recent_change", "mojira", "how_to_check"]
 
 
 def normalise(raw, source, rank=None):
@@ -92,13 +107,24 @@ def validate(entries):
             errs.append(f"{where}: evidence must be a list")
         if "_path" in e and Path(e["_path"]).stem != i:
             errs.append(f"{where}: file name must be the id")
+        if e.get("source") and not SOURCE_RE.match(str(e["source"])):
+            errs.append(f"{where}: source must be kebab-case, like <agent>-YYYY-MM-DD")
+        texts = [(k, e.get(k)) for k in TEXT_FIELDS] + [("evidence", v) for v in (e.get("evidence") or [])]
+        for k, v in texts:
+            if isinstance(v, str) and CODE_RE.search(v):
+                errs.append(f"{where}: {k} looks like pasted code; describe the behaviour and cite file:line instead")
     return errs
 
 
-def cmd_import(path, source):
+def symbols_of(e):
+    return {s.strip() for s in re.split(r"[,/]| and ", str(e.get("symbol", ""))) if "." in s}
+
+
+def cmd_import(path, source, dry=False):
     items = yaml.safe_load(Path(path).read_text())
     rank_seed = source == "tracker-v1"
-    existing = {e["id"] for e in load_all()}
+    old = load_all()
+    existing = {e["id"] for e in old}
     new = []
     for n, raw in enumerate(items, 1):
         e = normalise(raw, source, n if rank_seed else None)
@@ -109,7 +135,68 @@ def cmd_import(path, source):
     if errs:
         sys.exit("\n".join(errs))
     for e in new:
-        print("wrote", write_entry(e).relative_to(ROOT))
+        same = [o["_path"] for o in old if symbols_of(e) & symbols_of(o)]
+        if same:
+            print(f"warning: {e['id']} shares a symbol with {', '.join(same)}; extend that entry if it is the same gap")
+    for e in new:
+        if dry:
+            print("would write", path_for(e).relative_to(ROOT))
+        else:
+            print("wrote", write_entry(e).relative_to(ROOT))
+
+
+def load_claims():
+    out = []
+    for p in sorted(CLAIMS.glob("*.yaml")) if CLAIMS.exists() else []:
+        c = yaml.safe_load(p.read_text()) or {}
+        c["_path"] = p.relative_to(ROOT).as_posix()
+        out.append(c)
+    return out
+
+
+def validate_claims():
+    errs = []
+    for c in load_claims():
+        for k in ("agent", "area", "claimed", "expires"):
+            if not c.get(k):
+                errs.append(f"{c['_path']}: missing {k}")
+        if not ID_RE.match(Path(c["_path"]).stem):
+            errs.append(f"{c['_path']}: file name must be a kebab-case slug")
+    return errs
+
+
+def cmd_claim(slug, agent, area, symbols, days):
+    if not ID_RE.match(slug) or not SOURCE_RE.match(agent or ""):
+        sys.exit("claim: slug and --agent must be kebab-case")
+    p = CLAIMS / f"{slug}.yaml"
+    if p.exists():
+        c = yaml.safe_load(p.read_text())
+        sys.exit(f"claim: {slug} is already claimed by {c.get('agent')} until {c.get('expires')}")
+    today = datetime.date.today()
+    CLAIMS.mkdir(exist_ok=True)
+    p.write_text(yaml.safe_dump({"agent": agent, "area": area, "symbols": symbols, "claimed": today.isoformat(),
+                                 "expires": (today + datetime.timedelta(days=days)).isoformat()},
+                                sort_keys=False, allow_unicode=True))
+    print("wrote", p.relative_to(ROOT), "- commit and push it before you start reading code")
+
+
+def cmd_claims():
+    today = datetime.date.today().isoformat()
+    cs = load_claims()
+    for c in cs:
+        flag = " (expired: free to take)" if str(c.get("expires", "")) < today else ""
+        print(f"{Path(c['_path']).stem}: {c.get('agent')} until {c.get('expires')}{flag}\n    {c.get('area')}"
+              + (f"\n    symbols: {', '.join(c.get('symbols') or [])}" if c.get("symbols") else ""))
+    print(f"{len(cs)} claim(s)")
+
+
+def cmd_overlap(text):
+    t = text.lower()
+    hits = [e["_path"] + "  " + e["title"] for e in load_all()
+            if t in " ".join(map(str, [e["id"], e["title"], e["symbol"], e["location"]] + e["evidence"])).lower()]
+    hits += [c["_path"] + "  claimed by " + str(c.get("agent")) for c in load_claims()
+             if t in " ".join(map(str, [c.get("area", "")] + (c.get("symbols") or []))).lower()]
+    print("\n".join(hits) or "no entries or claims mention it")
 
 
 def sort_key(e):
@@ -118,7 +205,7 @@ def sort_key(e):
 
 def cmd_build():
     entries = load_all()
-    errs = validate(entries)
+    errs = validate(entries) + validate_claims()
     if errs:
         sys.exit("\n".join(errs))
     entries.sort(key=sort_key)
@@ -160,6 +247,7 @@ def write_index(entries):
          + " · ".join(f"{k}: {v}" for k, v in tally("kind").items()) + " · risk "
          + ", ".join(f"{k} {tally('risk').get(k, 0)}" for k in LEVELS) + " · status "
          + ", ".join(f"{k} {v}" for k, v in tally("status").items()), "",
+         "Contributed by: " + ", ".join(f"{k} {v}" for k, v in sorted(tally("source").items())), "",
          "Sorted by risk, then suspected bugs before audit areas, then confidence. "
          "`bug` = a concrete code gap was found; `audit` = a risky area worth testing, not a known fault.", ""]
     for sysname, slug in SYSTEMS.items():
@@ -183,9 +271,25 @@ if __name__ == "__main__":
         cmd_import(a[1], "tracker-v1")
     elif a[0] == "add":
         src = a[a.index("--source") + 1] if "--source" in a else f"claude-{datetime.date.today().isoformat()}"
-        cmd_import(a[1], src)
+        cmd_import(a[1], src, "--dry-run" in a)
+    elif a[0] == "claim":
+        opt = lambda k, d=None: a[a.index(k) + 1] if k in a else d
+        if len(a) < 2 or not opt("--agent") or not opt("--area"):
+            sys.exit(__doc__)
+        cmd_claim(a[1], opt("--agent"), opt("--area"),
+                  [s.strip() for s in opt("--symbols", "").split(",") if s.strip()], int(opt("--days", "7")))
+    elif a[0] == "claims":
+        cmd_claims()
+    elif a[0] == "release":
+        p = CLAIMS / f"{a[1]}.yaml"
+        if not p.exists():
+            sys.exit(f"release: no claim {a[1]}")
+        p.unlink()
+        print("removed", p.relative_to(ROOT))
+    elif a[0] == "overlap":
+        cmd_overlap(" ".join(a[1:]))
     elif a[0] == "check":
-        errs = validate(load_all())
+        errs = validate(load_all()) + validate_claims()
         print("\n".join(errs) or f"{len(load_all())} entries OK")
         sys.exit(1 if errs else 0)
     elif a[0] == "build":
