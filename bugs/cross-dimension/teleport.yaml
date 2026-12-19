@@ -1,0 +1,24 @@
+id: teleport
+title: Cross-dimension teleport rebuilds the entity
+system: Cross-dimension
+kind: audit
+risk: high
+confidence: medium
+status: none
+symbol: Entity.teleportCrossDimension
+location: world/entity/Entity.java:3190-3224
+why: Changing dimension creates a new entity, copies state with restoreFrom, then re-seats passengers. Anything
+  that still points at the old entity, or that restoreFrom does not copy, breaks here. Entity is the most changed
+  class since 1.21.11.
+evidence:
+- 'teleportCrossDimension: world/entity/Entity.java:3190-3224'
+- 'restoreFrom: world/entity/Entity.java:3148'
+- 'ServerLevel.addDuringTeleport: server/level/ServerLevel.java:968'
+recent_change: 'Entity: 172 methods changed since 1.21.11 (count includes renames).'
+mojira: Not checked yet.
+how_to_check: Send leashed, ridden, angry, tamed and item-holding entities through portals and compare their saved
+  data before and after.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 7

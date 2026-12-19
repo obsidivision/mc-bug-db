@@ -1,0 +1,21 @@
+id: brewing
+title: Brewing rebuilt as recipes
+system: Items & trading
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: BrewingStandBlockEntity.doBrew
+location: world/level/block/entity/BrewingStandBlockEntity.java:228
+why: Brewing inputs, fuel and results now come from recipes. The stand is fed by hoppers, so consumption order matters.
+evidence:
+- 'doBrew: BrewingStandBlockEntity.java:228'
+- 'isBrewable: BrewingStandBlockEntity.java:203'
+- 'New recipe type: world/item/crafting/BrewingRecipe.java:11'
+recent_change: 13 methods changed since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Swap ingredients with hoppers during the last brewing tick and count what is consumed.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 18

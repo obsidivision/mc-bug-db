@@ -1,0 +1,21 @@
+id: beds
+title: Beds split into a new base class
+system: Blocks & redstone
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: AbstractBedBlock.useWithoutItem
+location: world/level/block/AbstractBedBlock.java:80
+why: Beds gained a shared base and a new straw bed. Respawn points and bed explosions in the Nether and End run
+  through this code.
+evidence:
+- 'useWithoutItem: AbstractBedBlock.java:80'
+- 'BedBlock: 31 methods changed'
+recent_change: Refactored since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Use straw beds in all dimensions and check respawn and explosion behaviour.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 24

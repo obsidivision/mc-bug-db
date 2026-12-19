@@ -1,0 +1,20 @@
+id: fox
+title: Fox defends a trusted player in another dimension
+system: Cross-dimension
+kind: bug
+risk: low
+confidence: low
+status: none
+symbol: Fox$DefendTrustedTargetGoal.canUse
+location: world/entity/animal/fox/Fox.java:752-771
+why: Trusted players are found in any dimension, and the fox then targets whoever last hurt them, possibly a mob
+  in that other dimension.
+evidence:
+- 'DefendTrustedTargetGoal.canUse: Fox.java:760-766'
+recent_change: Unchanged in 26.4.1.
+mojira: Not checked yet.
+how_to_check: Same setup as goal targeting, with a trusting fox.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 29

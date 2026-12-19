@@ -1,0 +1,27 @@
+id: sulfur-cube-swap-drops-live-stack
+title: Sulfur cube swap drops the swallowed stack object itself, then runs equipment changes twice
+system: Entities
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: SulfurCube.equipItem
+location: world/entity/monster/cubemob/SulfurCube.java:569-588
+why: When a cube already holds a block, equipItem spawns an item entity from the stack that is still in the body
+  slot (no copy), then replaces the slot and calls collectEquipmentChanges by hand with the old stack. The normal
+  per-tick equipment check then sees the same change again, so goals, attribute modifiers and location effects are
+  removed and re-applied twice in one tick. Sharing one ItemStack between a dropped entity and the change map is
+  the kind of aliasing that has caused duplication before.
+evidence:
+- 'Old stack dropped without copy: world/entity/monster/cubemob/SulfurCube.java:577'
+- 'Manual collectEquipmentChanges with the old stack: world/entity/monster/cubemob/SulfurCube.java:584-587'
+- 'Change handler removes goals and archetype modifiers: world/entity/monster/cubemob/SulfurCube.java:402-481'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Swap blocks in a cube repeatedly (hand and dispenser) and pick up the ejected block in the same tick;
+  compare item counts and the cube's attributes (/attribute) afterwards.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- sulfur-cube
+- duplication-risk

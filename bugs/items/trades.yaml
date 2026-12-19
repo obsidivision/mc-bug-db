@@ -1,0 +1,22 @@
+id: trades
+title: Villager trades rebuilt as data
+system: Items & trading
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: Villager.updateTrades, VillagerTrade
+location: world/entity/npc/villager/Villager.java:800
+why: Trades now come from data-driven trade sets and costs. Discounts, restocking and price changes are where trading
+  exploits usually live.
+evidence:
+- 'updateTrades: world/entity/npc/villager/Villager.java:800'
+- 'rewardTradeXp: world/entity/npc/villager/Villager.java:553'
+- 'New trade data: world/item/trading/VillagerTrade.java:32'
+recent_change: 'Villager: 46 methods changed since 1.21.11.'
+mojira: Not checked yet.
+how_to_check: Cure, restock and level up villagers and compare prices against 1.21.11.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 17

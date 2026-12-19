@@ -1,0 +1,27 @@
+id: entity-ref
+title: Entity references resolve in any dimension
+system: Cross-dimension
+kind: audit
+risk: high
+confidence: high
+status: none
+symbol: EntityReference.getEntity(Level, Class)
+location: world/entity/EntityReference.java:78-82
+why: Owner, target and attacker references are looked up with getEntityInAnyDimension. Every caller that then compares
+  coordinates or applies an effect without checking the level can act across dimensions. Four of the five earlier
+  findings come from this one pattern.
+evidence:
+- 'Projectile.getOwner: world/entity/projectile/Projectile.java:90'
+- 'OwnableEntity.getOwner: world/entity/OwnableEntity.java:14'
+- 'NeutralMob.updatePersistentAnger: world/entity/NeutralMob.java:84'
+- 'PrimedTnt.getOwner: world/entity/item/PrimedTnt.java:163'
+- 'Animal.getLoveCause: world/entity/animal/Animal.java:191'
+- 'EnderDragonFight.tick (lambda): world/level/dimension/end/EnderDragonFight.java:197'
+recent_change: Unchanged in the 26.4.1 hotfix.
+mojira: Family covered by the entries below.
+how_to_check: Walk the remaining callers (mc callers EntityReference.getLivingEntity) and look for a distance or
+  position check with no level() comparison.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 1

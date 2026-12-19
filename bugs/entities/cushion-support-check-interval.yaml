@@ -1,0 +1,27 @@
+id: cushion-support-check-interval
+title: Cushions check fire and support only every 100 ticks
+system: Entities
+kind: audit
+risk: low
+confidence: medium
+status: none
+symbol: Cushion.tickAtCheckInterval / BlockAttachedEntity.tick
+location: world/entity/decoration/Cushion.java:114-126
+why: 'The new seat entity is block-attached: it looks for fire and for a supporting block only every 100 ticks.
+  A cushion (and the player sitting on it) can float for up to 5 seconds after the block under it is removed, and
+  a cushion in fire burns only at the next check. Breaking also ignores the attacker''s build permission only for
+  players, so mobs and projectiles follow the mob-griefing rule.'
+evidence:
+- '100-tick interval: world/entity/decoration/BlockAttachedEntity.java:41-53'
+- 'Fire and fluid checked only at the interval: world/entity/decoration/Cushion.java:114-135'
+- 'Player build checks: world/entity/decoration/Cushion.java:71-82'
+- 'Drop on lightning sets item invulnerability: world/entity/decoration/Cushion.java:57-69, 137-143'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Sit on a cushion, break the block under it, and time how long until it drops; repeat with fire and
+  with pistons.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- cushion
+- new-entity

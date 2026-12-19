@@ -1,0 +1,20 @@
+id: pistons
+title: Piston block moving
+system: Blocks & redstone
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: PistonBaseBlock.moveBlocks
+location: world/level/block/piston/PistonBaseBlock.java:257
+why: The historic home of duplication and update-order bugs. Moving-block code changed in several classes since
+  1.21.11.
+evidence:
+- PistonBaseBlock 8, PistonMovingBlockEntity 10, PistonStructureResolver 6 methods changed
+recent_change: Changed since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Retest known piston contraptions involving new blocks (ice, speleothems, shelves).
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 19

@@ -1,0 +1,24 @@
+id: armor-stand-dispense-false-success
+title: Armor stand dispenser reports success when nothing was placed
+system: Items & trading
+kind: bug
+risk: low
+confidence: high
+status: none
+symbol: PlaceArmorStandDispenseBehavior.execute
+location: core/dispenser/PlaceArmorStandDispenseBehavior.java:31-37
+why: When the armour stand cannot spawn (blocked space), the behaviour still returns Success, so the dispenser plays
+  the success click instead of the failure sound, and redstone or observer setups that tell the two apart misread
+  it. Every other rebuilt behaviour returns failure() in that case.
+evidence:
+- 'Success returned whether or not the spawn worked: core/dispenser/PlaceArmorStandDispenseBehavior.java:33-37'
+- 'Chain stops on success and plays the success sound: core/dispenser/DispenseBehavior.java:13-21'
+- 'armor_stand.json has no fallback: jar_res/data/minecraft/dispense_behavior/armor_stand.json'
+recent_change: New since 1.21.11 (behaviour moved to data).
+mojira: Not checked yet.
+how_to_check: Block the space in front of a dispenser with a solid block, fire armour stands and listen for the
+  click type.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- dispenser

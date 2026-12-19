@@ -1,0 +1,29 @@
+id: brewing-fuel-zero-uses
+title: Brewing fuel that resolves to zero uses eats one fuel item per tick
+system: Items & trading
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: BrewingStandBlockEntity.serverTick
+location: world/level/block/entity/BrewingStandBlockEntity.java:130-151
+why: Fuel is now a data component (brewing_fuel) with a uses value resolved from a loot context. When the stand's
+  fuel counter is 0 it consumes one fuel item and sets the counter to the resolved uses, with no check that the
+  result is positive. A fuel whose uses resolve to 0 (or less), through a datapack, a modified item or a random
+  provider that can roll 0, leaves the counter at 0, so the next tick consumes another item, emptying the fuel slot
+  in as many ticks as there are items.
+evidence:
+- 'Fuel consumed whenever fuel <= 0: world/level/block/entity/BrewingStandBlockEntity.java:134-140'
+- 'Uses resolved from the component with no lower bound: world/level/block/entity/BrewingStandBlockEntity.java:122-124'
+- 'Component is data-driven (uses, speed_multiplier): world/item/component/BrewingFuel.java:13-17'
+- 'Speed multiplier does get a guard (> 0): world/level/block/entity/BrewingStandBlockEntity.java:167'
+recent_change: New since 1.21.11 (brewing fuel as a component).
+mojira: Not checked yet.
+how_to_check: Give an item a brewing_fuel component with uses 0, put a stack of 64 in a brewing stand that has something
+  to brew, and watch the fuel slot.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- brewing
+- item-loss
+- data-driven

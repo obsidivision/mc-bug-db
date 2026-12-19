@@ -1,0 +1,23 @@
+id: goal-targets
+title: Goal-based mobs keep targets in another dimension
+system: Cross-dimension
+kind: bug
+risk: low
+confidence: low
+status: none
+symbol: TargetGoal.canContinueToUse, HurtByTargetGoal.canUse
+location: world/entity/ai/goal/target/TargetGoal.java:36-72
+why: The last attacker is found in any dimension and the follow distance compares coordinates only. Brain-based
+  mobs check the level, goal-based ones do not. Line of sight fails across dimensions, so attacks are probably blocked;
+  the effect is likely wasted targeting.
+evidence:
+- 'Distance without level: TargetGoal.java:58'
+- 'Brain mobs do check: world/entity/ai/behavior/StopAttackingIfTargetInvalid.java:39'
+- 'Line of sight rejects other levels: world/entity/LivingEntity.java:3339'
+recent_change: Unchanged in 26.4.1.
+mojira: Not checked yet.
+how_to_check: Hit a zombie near the origin, enter the Nether, and watch its target with debug tools.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 28

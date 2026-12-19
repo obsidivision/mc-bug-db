@@ -1,0 +1,23 @@
+id: bundle-slots
+title: Bundle and container contents through the new slot API
+system: Items & trading
+kind: audit
+risk: medium
+confidence: medium
+status: none
+symbol: BundleContents$Mutable.setItem / mergeIdenticalStacks
+location: world/item/component/BundleContents.java:298-368
+why: Bundles and container items gained a slot-editing path used by /item and loot functions. Merging identical
+  stacks adds counts with no stack-size cap, and weight is recomputed separately from the merge.
+evidence:
+- 'setItem: world/item/component/BundleContents.java:298'
+- 'addSlotWithItem: world/item/component/BundleContents.java:312'
+- 'mergeIdenticalStacks: world/item/component/BundleContents.java:349-368'
+- 'Reached from ItemCommands.setItems: server/commands/item/ItemCommands.java:200'
+recent_change: BundleContents 27 and ItemContainerContents 24 methods changed since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Use /item replace on bundle slots with stacks that merge past 64, then take items out in survival.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 14

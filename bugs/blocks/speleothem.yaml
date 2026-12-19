@@ -1,0 +1,22 @@
+id: speleothem
+title: Pointed dripstone moved into a new speleothem base
+system: Blocks & redstone
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: SpeleothemBlock
+location: world/level/block/SpeleothemBlock.java:42-496
+why: Dripstone logic now sits in a shared base class that icicles also use. Falling stalactites, damage, growth
+  and drips into cauldrons were all rewritten.
+evidence:
+- 'spawnFallingStalactite: SpeleothemBlock.java:212'
+- 'IcicleBlock: world/level/block/IcicleBlock.java:26'
+- 'PointedDripstoneBlock: 53 methods changed'
+recent_change: Refactored since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Compare dripstone farms, lava drip and falling damage with 1.21.11.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 22

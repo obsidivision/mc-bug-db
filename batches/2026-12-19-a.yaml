@@ -1,0 +1,223 @@
+# Batch A (2026-12-19): sulfur cube, dispensers, stats, cross-dimension follow-ups. Read from the 26.4.1 index with mc.
+- id: dispenser-feeds-dying-sulfur-cube
+  sys: Items & trading
+  kind: bug
+  risk: medium
+  conf: medium
+  title: Dispenser can feed a block to a dying sulfur cube, and the block is lost
+  loc: EquipSulfurCubeDispenseBehavior.execute
+  at: core/dispenser/EquipSulfurCubeDispenseBehavior.java:28-31
+  why: >-
+    The behaviour picks every SulfurCube in the target block with no isAlive() filter and calls equipItem, which only
+    checks baby and primed state. A cube in its death animation has already dropped its loot, so a block swallowed in
+    those ticks is set into the body slot and then removed with the entity. The chest and armour behaviours do filter on
+    isAlive(), and the cube's own canUseSlot(BODY) requires it, so this looks like an oversight.
+  ev:
+    - "No alive filter: core/dispenser/EquipSulfurCubeDispenseBehavior.java:28"
+    - "equipItem checks only baby/primed: world/entity/monster/cubemob/SulfurCube.java:567-568"
+    - "canUseSlot(BODY) requires isAlive: world/entity/monster/cubemob/SulfurCube.java:704-707"
+    - "Chest behaviour filters on isAlive: core/dispenser/EquipChestBehavior.java:26"
+    - "Equip behaviour filters on isAlive: world/entity/LivingEntity.java:3925-3926"
+  change: New since 1.21.11.
+  mojira: Not checked yet.
+  next: >-
+    Kill a sulfur cube that holds a block in front of a dispenser loaded with planks and fire the dispenser during the
+    death animation. Count planks before and after, and check the ground for the old and new block.
+  tags: [item-loss, sulfur-cube, dispenser]
+
+- id: sulfur-cube-swap-drops-live-stack
+  sys: Entities
+  kind: audit
+  risk: medium
+  conf: low
+  title: Sulfur cube swap drops the swallowed stack object itself, then runs equipment changes twice
+  loc: SulfurCube.equipItem
+  at: world/entity/monster/cubemob/SulfurCube.java:569-588
+  why: >-
+    When a cube already holds a block, equipItem spawns an item entity from the stack that is still in the body slot
+    (no copy), then replaces the slot and calls collectEquipmentChanges by hand with the old stack. The normal per-tick
+    equipment check then sees the same change again, so goals, attribute modifiers and location effects are removed and
+    re-applied twice in one tick. Sharing one ItemStack between a dropped entity and the change map is the kind of
+    aliasing that has caused duplication before.
+  ev:
+    - "Old stack dropped without copy: world/entity/monster/cubemob/SulfurCube.java:577"
+    - "Manual collectEquipmentChanges with the old stack: world/entity/monster/cubemob/SulfurCube.java:584-587"
+    - "Change handler removes goals and archetype modifiers: world/entity/monster/cubemob/SulfurCube.java:402-481"
+  change: New since 1.21.11.
+  mojira: Not checked yet.
+  next: >-
+    Swap blocks in a cube repeatedly (hand and dispenser) and pick up the ejected block in the same tick; compare item
+    counts and the cube's attributes (/attribute) afterwards.
+  tags: [sulfur-cube, duplication-risk]
+
+- id: sulfur-cube-knockback-uses-attacker-aim
+  sys: Entities
+  kind: bug
+  risk: low
+  conf: medium
+  title: Sulfur cube knockback follows the attacker's aim, even for arrows, explosions and attackers far away
+  loc: SulfurCube.knockback
+  at: world/entity/monster/cubemob/SulfurCube.java:906-954
+  why: >-
+    When the cube holds a block, knockback direction and power are rebuilt from source.getEntity() (the owner or
+    attacker) eye position and look direction, not from the direct entity. An arrow, trident, TNT or wind charge
+    therefore pushes the cube along where its owner happens to be looking, and the owner can be far away or, because
+    owners resolve in any dimension, in another dimension.
+  ev:
+    - "Uses getEntity(), not getDirectEntity(): world/entity/monster/cubemob/SulfurCube.java:908, 918, 924-925, 932"
+    - "Explosions reach it with the igniting player as source entity: world/entity/monster/cubemob/SulfurCube.java:260-267"
+    - "Owners resolve in any dimension: world/entity/projectile/Projectile.java:88"
+  change: New since 1.21.11.
+  mojira: Not checked yet.
+  next: >-
+    Shoot a block-holding cube from the side with a bow while looking away just before the arrow lands (or light TNT
+    and turn around); compare its flight direction with a hit from a plain slime.
+  tags: [sulfur-cube, cross-dimension]
+
+- id: sulfur-cube-fuse-max-after-reload
+  sys: Entities
+  kind: bug
+  risk: low
+  conf: high
+  title: A primed sulfur cube's fuse restarts its visual countdown after a reload
+  loc: SulfurCube.readAdditionalSaveData
+  at: world/entity/monster/cubemob/SulfurCube.java:795-801
+  why: >-
+    Only the remaining fuse is saved. On load MAX_FUSE is set to that remaining value, so the client's fuse animation
+    (which scales against the maximum) starts again from the beginning instead of continuing near the end.
+  ev:
+    - "Save writes only fuse: world/entity/monster/cubemob/SulfurCube.java:792"
+    - "Load sets MAX_FUSE to the remaining fuse: world/entity/monster/cubemob/SulfurCube.java:799-800"
+    - "primeTime sets both from the archetype: world/entity/monster/cubemob/SulfurCube.java:352-356"
+  change: New since 1.21.11.
+  mojira: Not checked yet.
+  next: Prime a TNT cube, save and quit near the end of the fuse, rejoin and watch the swelling animation.
+  tags: [sulfur-cube, save-data, visual]
+
+- id: sulfur-cube-ignite-stat-air
+  sys: Player & inventory
+  kind: bug
+  risk: low
+  conf: high
+  title: Igniting a sulfur cube with the last fire charge or a breaking flint and steel counts the use for air
+  loc: SulfurCube.mobInteract
+  at: world/entity/monster/cubemob/SulfurCube.java:552-561
+  why: >-
+    The used-item statistic is read from heldItem after consume(1) or hurtAndBreak. When that empties the stack,
+    ItemStack.getItem() returns air, so the use is counted for minecraft:air instead of the fire charge or flint and
+    steel. Elsewhere Mojang captures the item first for this reason (see the cauldron code).
+  ev:
+    - "Consume, then stat: world/entity/monster/cubemob/SulfurCube.java:555-561"
+    - "Empty stacks report air: world/item/ItemStack.java:352-355"
+    - "Correct pattern (item captured first): core/cauldron/CauldronInteractions.java:53-56"
+  change: New since 1.21.11.
+  mojira: Not checked yet.
+  next: Light a TNT sulfur cube with a single fire charge and compare minecraft.used:minecraft.fire_charge before and after.
+  tags: [statistics]
+
+- id: cauldron-water-potion-stat-air
+  sys: Player & inventory
+  kind: bug
+  risk: low
+  conf: high
+  title: Pouring a water bottle into a partly filled cauldron counts the use for air
+  loc: CauldronInteractions (WATER map, POTION entry)
+  at: core/cauldron/CauldronInteractions.java:99-105
+  why: >-
+    The hand item is replaced through createFilledResult, which shrinks the potion stack (always 1) to empty, and only
+    then is Stats.ITEM_USED read from it, so the use is counted for air. The empty-cauldron and fill-bottle entries next
+    to it were changed to capture the item first; this one was not.
+  ev:
+    - "Stat read after the stack is emptied: core/cauldron/CauldronInteractions.java:103-105"
+    - "Fixed pattern in the empty cauldron entry: core/cauldron/CauldronInteractions.java:53-56"
+    - "Fixed pattern in the glass bottle entry: core/cauldron/CauldronInteractions.java:84-87"
+    - "Empty stacks report air: world/item/ItemStack.java:352-355"
+  change: Not compared with older versions yet.
+  mojira: Not checked yet.
+  next: In survival, pour a water bottle into a cauldron that already has water, then check minecraft.used:minecraft.potion.
+  tags: [statistics]
+
+- id: armor-stand-dispense-false-success
+  sys: Items & trading
+  kind: bug
+  risk: low
+  conf: high
+  title: Armor stand dispenser reports success when nothing was placed
+  loc: PlaceArmorStandDispenseBehavior.execute
+  at: core/dispenser/PlaceArmorStandDispenseBehavior.java:31-37
+  why: >-
+    When the armour stand cannot spawn (blocked space), the behaviour still returns Success, so the dispenser plays the
+    success click instead of the failure sound, and redstone or observer setups that tell the two apart misread it.
+    Every other rebuilt behaviour returns failure() in that case.
+  ev:
+    - "Success returned whether or not the spawn worked: core/dispenser/PlaceArmorStandDispenseBehavior.java:33-37"
+    - "Chain stops on success and plays the success sound: core/dispenser/DispenseBehavior.java:13-21"
+    - "armor_stand.json has no fallback: jar_res/data/minecraft/dispense_behavior/armor_stand.json"
+  change: New since 1.21.11 (behaviour moved to data).
+  mojira: Not checked yet.
+  next: Block the space in front of a dispenser with a solid block, fire armour stands and listen for the click type.
+  tags: [dispenser]
+
+- id: sculk-shrieker-blames-other-dimension
+  sys: Cross-dimension
+  kind: bug
+  risk: low
+  conf: medium
+  title: Sculk shriekers raise the warning level of a player in another dimension
+  loc: SculkShriekerBlockEntity.tryGetPlayer
+  at: world/level/block/entity/SculkShriekerBlockEntity.java:90-101
+  why: >-
+    The player blamed for a vibration is taken from a projectile's owner or a dropped item's thrower, both resolved in
+    any dimension. WardenSpawnTracker.tryWarn then always adds that trigger player to the list and raises their warning
+    level, wherever they are. A player who threw items or shot arrows near a shrieker and went through a portal can be
+    pushed toward a warden spawn they cannot see.
+  ev:
+    - "Owner and thrower used as the culprit: world/level/block/entity/SculkShriekerBlockEntity.java:95-98"
+    - "Thrower resolved in any dimension: world/entity/item/ItemEntity.java:90-92"
+    - "Trigger player always added: world/entity/monster/warden/WardenSpawnTracker.java:68-71"
+    - "Warning level raised and copied to all: world/entity/monster/warden/WardenSpawnTracker.java:79-83"
+  change: Not compared with older versions yet.
+  mojira: Not checked yet.
+  next: >-
+    Drop an item that will land on a sculk sensor next to a shrieker, step through a Nether portal before it lands, and
+    check the warning level with /data get entity @s warden_spawn_tracker.
+  tags: [cross-dimension, warden]
+
+- id: squid-flees-other-dimension
+  sys: Cross-dimension
+  kind: bug
+  risk: low
+  conf: medium
+  title: Squid flee goal measures distance to an attacker in another dimension
+  loc: Squid$SquidFleeGoal.canUse
+  at: world/entity/animal/squid/Squid.java:247-251
+  why: >-
+    getLastHurtByMob resolves in any dimension and the goal compares only coordinates (within 10 blocks), so a squid
+    keeps fleeing from a player who has left the dimension if their coordinates there are close.
+  ev:
+    - "Distance without a level check: world/entity/animal/squid/Squid.java:250"
+    - "Last attacker resolved in any dimension: world/entity/LivingEntity.java:600-601"
+  change: Unchanged pattern; same family as goal-targets.
+  mojira: Not checked yet.
+  next: Hit a squid near 0,0, enter the Nether near the same coordinates and watch whether the squid keeps fleeing.
+  tags: [cross-dimension]
+
+- id: fishing-pull-other-dimension
+  sys: Cross-dimension
+  kind: bug
+  risk: low
+  conf: high
+  title: Fishing rod pulls hooked entities toward the owner's coordinates in another dimension
+  loc: FishingHook.pullEntity
+  at: world/entity/projectile/FishingHook.java:520-525
+  why: >-
+    The pull vector is built from the owner's raw coordinates with no level check. Combined with the bobber staying
+    alive across dimensions (see the fishing entry), reeling in from another dimension yanks the hooked mob toward a
+    point that has nothing to do with the player.
+  ev:
+    - "Owner coordinates used directly: world/entity/projectile/FishingHook.java:521-524"
+    - "Bobber survives the dimension change: world/entity/projectile/FishingHook.java:251"
+  change: Unchanged since 26.4.
+  mojira: Likely part of MC-202122.
+  next: Hook a mob, go through a portal, reel in, and see where the mob is thrown.
+  tags: [cross-dimension]

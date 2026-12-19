@@ -1,0 +1,22 @@
+id: clock
+title: World time rewritten as clocks
+system: Chunks & world
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: ServerClockManager
+location: world/clock/ServerClockManager.java:24-205
+why: Day time moved to a new clock system with time markers, pausing and rate changes. Sleeping, daylight sensors,
+  /time and client sync all depend on it.
+evidence:
+- 'tick: world/clock/ServerClockManager.java:63'
+- 'moveToTimeMarker: world/clock/ServerClockManager.java:87'
+- 'createFullSyncPacket: world/clock/ServerClockManager.java:128'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Sleep in one dimension while players stand in others, and check time after a server restart.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 16

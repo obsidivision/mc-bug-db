@@ -1,0 +1,20 @@
+id: trident
+title: Loyalty trident returns to an owner in another dimension
+system: Cross-dimension
+kind: bug
+risk: high
+confidence: high
+status: reported
+symbol: ThrownTrident.isAcceptibleReturnOwner
+location: world/entity/projectile/arrow/ThrownTrident.java:98
+why: The return check has no dimension test and the owner is found in any dimension, so a loyal trident keeps flying
+  toward the owner's coordinates in its own dimension. Tamed animals do check the level, so this looks unintended.
+evidence:
+- 'ThrownTrident.isAcceptibleReturnOwner: world/entity/projectile/arrow/ThrownTrident.java:98'
+recent_change: Unchanged since 26.4.
+mojira: MC-274007 is open and confirmed, but lists only 1.21.
+how_to_check: Adding 26.4.1 as an affected version on MC-274007 would keep it current.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 6

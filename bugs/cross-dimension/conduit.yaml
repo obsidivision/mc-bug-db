@@ -1,0 +1,21 @@
+id: conduit
+title: Conduit keeps a target by coordinates only
+system: Cross-dimension
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: ConduitBlockEntity.updateDestroyTarget
+location: world/level/block/entity/ConduitBlockEntity.java:192-205
+why: A kept target is looked up in any dimension and checked only for being within 8 blocks of the conduit's coordinates,
+  so a target that changed dimension near matching coordinates can keep taking damage.
+evidence:
+- 'Range check without level: ConduitBlockEntity.java:204'
+- 'Damage applied: ConduitBlockEntity.java:183'
+recent_change: Unchanged in 26.4.1.
+mojira: Not checked yet.
+how_to_check: Hard to reach in survival; only near the origin, where Nether and overworld coordinates overlap.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 27

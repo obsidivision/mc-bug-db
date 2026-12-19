@@ -1,0 +1,29 @@
+id: dispenser-feeds-dying-sulfur-cube
+title: Dispenser can feed a block to a dying sulfur cube, and the block is lost
+system: Items & trading
+kind: bug
+risk: medium
+confidence: medium
+status: none
+symbol: EquipSulfurCubeDispenseBehavior.execute
+location: core/dispenser/EquipSulfurCubeDispenseBehavior.java:28-31
+why: The behaviour picks every SulfurCube in the target block with no isAlive() filter and calls equipItem, which
+  only checks baby and primed state. A cube in its death animation has already dropped its loot, so a block swallowed
+  in those ticks is set into the body slot and then removed with the entity. The chest and armour behaviours do
+  filter on isAlive(), and the cube's own canUseSlot(BODY) requires it, so this looks like an oversight.
+evidence:
+- 'No alive filter: core/dispenser/EquipSulfurCubeDispenseBehavior.java:28'
+- 'equipItem checks only baby/primed: world/entity/monster/cubemob/SulfurCube.java:567-568'
+- 'canUseSlot(BODY) requires isAlive: world/entity/monster/cubemob/SulfurCube.java:704-707'
+- 'Chest behaviour filters on isAlive: core/dispenser/EquipChestBehavior.java:26'
+- 'Equip behaviour filters on isAlive: world/entity/LivingEntity.java:3925-3926'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Kill a sulfur cube that holds a block in front of a dispenser loaded with planks and fire the dispenser
+  during the death animation. Count planks before and after, and check the ground for the old and new block.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- item-loss
+- sulfur-cube
+- dispenser

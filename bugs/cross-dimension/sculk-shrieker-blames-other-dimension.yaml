@@ -1,0 +1,27 @@
+id: sculk-shrieker-blames-other-dimension
+title: Sculk shriekers raise the warning level of a player in another dimension
+system: Cross-dimension
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: SculkShriekerBlockEntity.tryGetPlayer
+location: world/level/block/entity/SculkShriekerBlockEntity.java:90-101
+why: The player blamed for a vibration is taken from a projectile's owner or a dropped item's thrower, both resolved
+  in any dimension. WardenSpawnTracker.tryWarn then always adds that trigger player to the list and raises their
+  warning level, wherever they are. A player who threw items or shot arrows near a shrieker and went through a portal
+  can be pushed toward a warden spawn they cannot see.
+evidence:
+- 'Owner and thrower used as the culprit: world/level/block/entity/SculkShriekerBlockEntity.java:95-98'
+- 'Thrower resolved in any dimension: world/entity/item/ItemEntity.java:90-92'
+- 'Trigger player always added: world/entity/monster/warden/WardenSpawnTracker.java:68-71'
+- 'Warning level raised and copied to all: world/entity/monster/warden/WardenSpawnTracker.java:79-83'
+recent_change: Not compared with older versions yet.
+mojira: Not checked yet.
+how_to_check: Drop an item that will land on a sculk sensor next to a shrieker, step through a Nether portal before
+  it lands, and check the warning level with /data get entity @s warden_spawn_tracker.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- cross-dimension
+- warden

@@ -1,0 +1,31 @@
+id: geyser-state-machine
+title: Geysers (potent sulfur) switch tickers through block-state changes and update shape
+system: Blocks & redstone
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: PotentSulfurBlock, PotentSulfurBlockEntity
+location: world/level/block/PotentSulfurBlock.java:50-90
+why: A new block with five states (dry, wet, dormant, erupting, continuous) whose state is recomputed from the water
+  above and the block below on every neighbour update, while a separate countdown on the block entity flips dormant
+  and erupting. updateShape also writes to the block entity (resetCountdown), which runs in places without a live
+  block entity such as world generation. Every erupting geyser launches any entity type in a column up to 24 blocks
+  tall each tick, on both client and server, so item and mob elevators built on it will be popular and timing-sensitive.
+evidence:
+- 'State recomputed from neighbours, block entity written in updateShape: world/level/block/PotentSulfurBlock.java:50-66,
+  68-90'
+- 'Ticker chosen per state, launch runs client and server: world/level/block/PotentSulfurBlock.java:137-160'
+- 'Countdown flips DORMANT/ERUPTING: world/level/block/entity/PotentSulfurBlockEntity.java:83-112'
+- 'Launch column 6 x water depth: world/level/block/entity/PotentSulfurBlockEntity.java:115-134, 188-199'
+- 'Countdown uses a seed-positional random, so every cycle at a spot is identical: world/level/block/entity/PotentSulfurBlockEntity.java:173-175'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Toggle the block below between periodic and continuous causes during an eruption, unload the chunk
+  mid-eruption, and run item elevators across server restarts; check that eruptions keep their rhythm and never
+  stick.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- geyser
+- new-block

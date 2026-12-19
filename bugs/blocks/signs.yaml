@@ -1,0 +1,21 @@
+id: signs
+title: Sign editing
+system: Blocks & redstone
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: SignBlockEntity.updateSignText
+location: world/level/block/entity/SignBlockEntity.java:126-136
+why: Sign editing validates who may edit which side. A new SignTextSlot type changed that path.
+evidence:
+- 'updateSignText: SignBlockEntity.java:126'
+- 'updateText: SignBlockEntity.java:136'
+- SignBlockEntity 36, SignText 30 methods changed
+recent_change: Changed since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Edit waxed signs, signs another player is editing, and hanging signs.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 23

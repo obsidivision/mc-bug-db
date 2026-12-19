@@ -1,0 +1,24 @@
+id: heightmaps
+title: Chunk heightmaps after the 26.4.1 hotfix
+system: Chunks & world
+kind: audit
+risk: high
+confidence: medium
+status: none
+symbol: LevelChunk constructors, ClearLevelChunkHeightmapsFix
+location: world/level/chunk/LevelChunk.java:100, 124
+why: '26.4 saved heightmaps that 26.4.1 no longer trusts: a new data fixer (data version 5138) deletes all four
+  on load and they are rebuilt. A fresh fix to saved data is a classic regression spot, for anything that reads
+  heightmaps before they are rebuilt.'
+evidence:
+- 'Both LevelChunk constructors changed in 26.4.1: world/level/chunk/LevelChunk.java:100, 124'
+- 'New fixer removes WORLD_SURFACE, OCEAN_FLOOR, MOTION_BLOCKING, MOTION_BLOCKING_NO_LEAVES: util/datafix/fixes/ClearLevelChunkHeightmapsFix.java:9-28'
+- 'Missing heightmaps are rebuilt on read: world/level/chunk/storage/SerializableChunkData.java:316-323'
+recent_change: Changed in 26.4.1 (2 methods, 1 new class).
+mojira: Not checked yet.
+how_to_check: Open a world saved in 26.4 and watch rain and snow, mob spawning, beacons and structure placement
+  at chunk edges and in partly generated chunks.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 4

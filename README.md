@@ -1,0 +1,45 @@
+# Minecraft 26.4.1 bug database
+
+A growing, citation-backed list of places in Minecraft Java Edition **26.4.1** where bugs are likely or already
+suspected. Every entry was found by reading the unobfuscated, decompiled game code with the
+[mc-workbench](https://github.com/obsidivision/mc-workbench) toolkit, and every claim points at a `file:line` in that
+decompiled tree. No Mojang code is stored here: entries cite locations and describe behaviour in prose.
+
+- **[INDEX.md](INDEX.md)**: every entry in one table per game system, sorted by risk.
+- **`bugs/<system>/<id>.yaml`**: one file per entry, the source of truth.
+- **`dist/bugs.json`, `dist/bugs.csv`**: the whole database in one file, for scripts and spreadsheets.
+
+It started as the 32 areas on the *Minecraft 26.4.1 bug-risk tracker* page (`source: tracker-v1`, with their original
+ranking in `rank`) and is being expanded in batches (`source: claude-YYYY-MM-DD`).
+
+## What an entry means
+
+| field | meaning |
+|---|---|
+| `kind` | `bug`: a concrete code gap was found and the faulty behaviour is described. `audit`: a new, rewritten or fragile area worth testing; **not** a known fault. |
+| `risk` | how bad it would be if real: `high` (item duplication or loss, world damage, security, crashes), `medium`, `low`. |
+| `confidence` | how sure the code reading is: `high` (the gap is plain in the code), `medium`, `low` (may be intended, or depends on things the code alone can't show). |
+| `status` | `none` → `investigating` → `reproduced` → `reported` (on Mojira) → `fixed`, or `notbug`. |
+| `symbol`, `location` | class and method, and the path under `versions/26.4.1/src/net/minecraft/` in mc-workbench with line numbers. |
+| `evidence` | supporting `file:line` citations. |
+| `recent_change` | whether the code is new or changed since 26.4 / 1.21.11. |
+| `mojira` | what a search of the public tracker found, or `Not checked yet.` |
+| `how_to_check` | a concrete in-game test. |
+
+Line numbers are for the Vineflower decompile that mc-workbench produces; they are stable for a given game version.
+A `bug` entry is a hypothesis from reading code until its `status` is `reproduced`.
+
+## Adding entries
+
+```bash
+pip install pyyaml
+# write new entries as a YAML list (same fields; short keys sys/conf/loc/at/ev/change/next are accepted)
+python3 scripts/dbtool.py add batch.yaml          # splits into bugs/<system>/<id>.yaml, refuses duplicate ids
+python3 scripts/dbtool.py build                   # validates and regenerates INDEX.md and dist/
+```
+
+To verify an entry, clone mc-workbench, run `scripts/setup.sh 26.4.1`, then `mc show <location>` or
+`mc ctx Class#method`. Security-sensitive findings (anything that lets a client crash or overload a server) do not
+belong on public Mojira; report those to Mojang privately.
+
+CI (`.github/workflows/check.yml`) rejects malformed entries and an out-of-date `INDEX.md` or `dist/`.

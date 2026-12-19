@@ -1,0 +1,20 @@
+id: fishing
+title: Fishing bobber keeps working across dimensions
+system: Cross-dimension
+kind: bug
+risk: medium
+confidence: high
+status: reported
+symbol: FishingHook.shouldStopFishing
+location: world/entity/projectile/FishingHook.java:251
+why: The 32-block distance check compares coordinates only, so a bobber within 32 blocks of the player's coordinates
+  in another dimension stays active and can pull or catch.
+evidence:
+- 'FishingHook.shouldStopFishing: world/entity/projectile/FishingHook.java:251'
+recent_change: Unchanged since 26.4.
+mojira: MC-202122, reopened and confirmed for 26.3.
+how_to_check: Adding 26.4.1 as an affected version on MC-202122 would keep it current.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 11

@@ -1,0 +1,30 @@
+id: world-upgrade-delete-fallback
+title: World upgrade swap deletes the old folder when it cannot move it, ignoring per-file errors
+system: Chunks & world
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: FileFixerUpper.swapInFixedWorld
+location: util/filefix/FileFixerUpper.java:340-392
+why: After the upgraded copy is built, the old world folder's level.dat files are deleted, then the folder is moved
+  to "<name> OUTDATED"; if that move fails (typically a file held open on Windows) the code deletes the folder instead,
+  with a walker that silently swallows every per-file error. If the new folder then cannot be moved in, the player
+  is left with a half-deleted original and the real world under "<name> upgraded". Without hard links, files were
+  already moved out of the original, so a revert has to put every one back.
+evidence:
+- 'level.dat deleted before the swap: util/filefix/FileFixerUpper.java:343-344'
+- 'Move fails -> delete instead: util/filefix/FileFixerUpper.java:355-366'
+- 'Delete walker ignores IOExceptions: util/filefix/FileFixerUpper.java:157-179'
+- 'Non-hard-link path moves the original files: util/filefix/FileFixerUpper.java:311-329'
+- 'Revert only logs failures: util/filefix/virtualfilesystem/CopyOnWriteFileSystem.java:265-291'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: On Windows, upgrade a copy of an old world while a region file in it is open in another program (or
+  the folder is open in a shell that locks it), and check what is left in the saves folder and whether both worlds
+  open.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- world-upgrade
+- data-loss-risk

@@ -1,0 +1,22 @@
+id: payloads
+title: Size limits on client-sent payloads
+system: Network
+kind: audit
+risk: high
+confidence: low
+status: none
+symbol: ClientDebugInfo.appendModInfo, ModListPayload
+location: server/network/ClientDebugInfo.java:24-49
+why: 26.4.1 added length caps and an 8 MB memory quota to the mod list a client sends, which suggests the unbounded
+  version was a problem. Other client-sent payloads with unbounded strings or maps are worth the same look. A problem
+  of this kind is a security issue, so it goes to Mojang privately rather than to public Mojira.
+evidence:
+- 'Quota and duplicate checks: server/network/ClientDebugInfo.java:24-49'
+- 'Identifier length now capped: network/protocol/common/custom/ModListPayload.java:13, PropertyMap.java:14'
+recent_change: Changed in 26.4.1.
+mojira: Not for public Mojira.
+how_to_check: List serverbound packets and payloads that decode a string, list or map without a size limit.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 9

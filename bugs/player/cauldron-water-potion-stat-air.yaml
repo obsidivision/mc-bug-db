@@ -1,0 +1,24 @@
+id: cauldron-water-potion-stat-air
+title: Pouring a water bottle into a partly filled cauldron counts the use for air
+system: Player & inventory
+kind: bug
+risk: low
+confidence: high
+status: none
+symbol: CauldronInteractions (WATER map, POTION entry)
+location: core/cauldron/CauldronInteractions.java:95-105
+why: The hand item is replaced through createFilledResult, which shrinks the potion stack (always 1) to empty, and
+  only then is Stats.ITEM_USED read from it, so the use is counted for air. The empty-cauldron and fill-bottle entries
+  next to it were changed to capture the item first; this one was not.
+evidence:
+- 'Stat read after the stack is emptied: core/cauldron/CauldronInteractions.java:103-105'
+- 'Fixed pattern in the empty cauldron entry: core/cauldron/CauldronInteractions.java:53-56'
+- 'Fixed pattern in the glass bottle entry: core/cauldron/CauldronInteractions.java:84-87'
+- 'Empty stacks report air: world/item/ItemStack.java:352-355'
+recent_change: Not compared with older versions yet.
+mojira: Not checked yet.
+how_to_check: In survival, pour a water bottle into a cauldron that already has water, then check minecraft.used:minecraft.potion.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- statistics

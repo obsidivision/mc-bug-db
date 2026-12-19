@@ -1,0 +1,22 @@
+id: sulfur-fuse
+title: Primed sulfur cube vanishes if TNT explosions are turned off
+system: Entities
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: SulfurCube.tickFuse
+location: world/entity/monster/cubemob/SulfurCube.java:302-335
+why: When the fuse reaches zero the cube is removed whether or not the TNT explodes game rule is still on. Turning
+  the rule off during the fuse removes the cube and its swallowed block with no explosion and no drop. Priming also
+  makes the cube permanently invulnerable.
+evidence:
+- 'tickFuse: SulfurCube.java:308-332'
+- 'primeTime sets permanent invulnerability: SulfurCube.java:354'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Prime a TNT-holding cube, turn the rule off before it ends, and check for a drop.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 26

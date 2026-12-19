@@ -1,0 +1,26 @@
+id: sulfur-body
+title: Sulfur cube swallowed-block lifecycle
+system: Entities
+kind: audit
+risk: high
+confidence: medium
+status: none
+symbol: SulfurCube.equipItem / shear / pickUpItem
+location: world/entity/monster/cubemob/SulfurCube.java:508-730
+why: A new mob that swallows a block, ejects it when sheared or swapped, keeps it in a bucket, drops it on death
+  and can be fed by dispensers. Each path moves the same item in a different way, which is where duplication and
+  item loss usually hide. Filling the slot removes every AI goal and emptying it registers them again.
+evidence:
+- 'equipItem drops the old block then sets the new one: SulfurCube.java:567-596'
+- 'shear empties the slot then spawns the item: SulfurCube.java:679-688'
+- 'pickUpItem fills the slot from a ground item: SulfurCube.java:720-730'
+- 'saveToBucketTag copies the swallowed block into the bucket: SulfurCube.java:179-187'
+- 'collectEquipmentChanges removes or re-adds goals: SulfurCube.java:401-481'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: 'Try every pair: bucket while ejecting, shear and dispenser-feed in the same tick, kill during a swap,
+  split a large cube that holds a block. Count items before and after.'
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 3

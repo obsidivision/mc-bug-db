@@ -1,0 +1,24 @@
+id: sulfur-cube-ignite-stat-air
+title: Igniting a sulfur cube with the last fire charge or a breaking flint and steel counts the use for air
+system: Player & inventory
+kind: bug
+risk: low
+confidence: high
+status: none
+symbol: SulfurCube.mobInteract
+location: world/entity/monster/cubemob/SulfurCube.java:552-561
+why: The used-item statistic is read from heldItem after consume(1) or hurtAndBreak. When that empties the stack,
+  ItemStack.getItem() returns air, so the use is counted for minecraft:air instead of the fire charge or flint and
+  steel. Elsewhere Mojang captures the item first for this reason (see the cauldron code).
+evidence:
+- 'Consume, then stat: world/entity/monster/cubemob/SulfurCube.java:555-561'
+- 'Empty stacks report air: world/item/ItemStack.java:352-355'
+- 'Correct pattern (item captured first): core/cauldron/CauldronInteractions.java:53-56'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Light a TNT sulfur cube with a single fire charge and compare minecraft.used:minecraft.fire_charge
+  before and after.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- statistics

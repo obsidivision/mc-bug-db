@@ -1,0 +1,24 @@
+id: world-upgrade
+title: New world upgrader and copy-on-write file system
+system: Chunks & world
+kind: audit
+risk: high
+confidence: low
+status: none
+symbol: RegionStorageUpgrader, CopyOnWriteFileSystem
+location: util/worldupdate/RegionStorageUpgrader.java:224-277
+why: World optimisation and upgrade now run through a new upgrader and a virtual copy-on-write file system that
+  hard-links and moves files at the end. A failure there can damage a whole world, so it is high impact even without
+  a known fault.
+evidence:
+- 'tryProcessOnePosition: util/worldupdate/RegionStorageUpgrader.java:224'
+- 'onFileFinished: util/worldupdate/RegionStorageUpgrader.java:256'
+- 'moveFilesWithRetry: util/filefix/virtualfilesystem/CopyOnWriteFileSystem.java:253'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Upgrade a copy of an old world, then interrupt it (close the game, fill the disk, lock a file) and
+  check that the world still opens.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 8

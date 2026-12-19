@@ -1,0 +1,22 @@
+id: squid-flees-other-dimension
+title: Squid flee goal measures distance to an attacker in another dimension
+system: Cross-dimension
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: Squid$SquidFleeGoal.canUse
+location: world/entity/animal/squid/Squid.java:247-251
+why: getLastHurtByMob resolves in any dimension and the goal compares only coordinates (within 10 blocks), so a
+  squid keeps fleeing from a player who has left the dimension if their coordinates there are close.
+evidence:
+- 'Distance without a level check: world/entity/animal/squid/Squid.java:250'
+- 'Last attacker resolved in any dimension: world/entity/LivingEntity.java:600-601'
+recent_change: Unchanged pattern; same family as goal-targets.
+mojira: Not checked yet.
+how_to_check: Hit a squid near 0,0, enter the Nether near the same coordinates and watch whether the squid keeps
+  fleeing.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- cross-dimension

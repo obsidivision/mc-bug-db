@@ -1,0 +1,24 @@
+id: sulfur-cube-fuse-max-after-reload
+title: A primed sulfur cube's fuse restarts its visual countdown after a reload
+system: Entities
+kind: bug
+risk: low
+confidence: high
+status: none
+symbol: SulfurCube.readAdditionalSaveData
+location: world/entity/monster/cubemob/SulfurCube.java:795-801
+why: Only the remaining fuse is saved. On load MAX_FUSE is set to that remaining value, so the client's fuse animation
+  (which scales against the maximum) starts again from the beginning instead of continuing near the end.
+evidence:
+- 'Save writes only fuse: world/entity/monster/cubemob/SulfurCube.java:792'
+- 'Load sets MAX_FUSE to the remaining fuse: world/entity/monster/cubemob/SulfurCube.java:799-800'
+- 'primeTime sets both from the archetype: world/entity/monster/cubemob/SulfurCube.java:352-356'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Prime a TNT cube, save and quit near the end of the fuse, rejoin and watch the swelling animation.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- sulfur-cube
+- save-data
+- visual

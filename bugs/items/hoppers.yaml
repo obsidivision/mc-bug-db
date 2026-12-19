@@ -1,0 +1,22 @@
+id: hoppers
+title: Hoppers and crafters
+system: Items & trading
+kind: audit
+risk: low
+confidence: low
+status: none
+symbol: HopperBlockEntity.ejectItems / suckInItems
+location: world/level/block/entity/HopperBlockEntity.java:143, 218
+why: Item transfer between containers. Small changes since 1.21.11, but anything that changes container contents
+  feeds into here.
+evidence:
+- 'ejectItems: HopperBlockEntity.java:143'
+- 'suckInItems: HopperBlockEntity.java:218'
+- 'CrafterBlock.dispenseFrom: world/level/block/CrafterBlock.java:143'
+recent_change: HopperBlockEntity 4, CrafterBlock 6 methods changed.
+mojira: Not checked yet.
+how_to_check: Feed new container items (bundles, sulfur cube buckets) through hoppers and crafters.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 25

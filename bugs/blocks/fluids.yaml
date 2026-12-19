@@ -1,0 +1,19 @@
+id: fluids
+title: Fluid spreading
+system: Blocks & redstone
+kind: audit
+risk: low
+confidence: low
+status: none
+symbol: FlowingFluid.spread
+location: world/level/material/FlowingFluid.java:128
+why: Heavily changed and runs constantly; mistakes show as lag or wrong flow at chunk borders.
+evidence:
+- 'FlowingFluid: 37 methods changed since 1.21.11'
+recent_change: Changed since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Compare large water and lava flows with 1.21.11, including across chunk borders.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 30

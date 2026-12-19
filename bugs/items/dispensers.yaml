@@ -1,0 +1,23 @@
+id: dispensers
+title: Dispenser behaviours rebuilt as data
+system: Items & trading
+kind: audit
+risk: high
+confidence: medium
+status: none
+symbol: DispenseBehaviors and about 40 new behaviour classes
+location: data/DispenseBehaviors.java:41
+why: Every dispenser action was rewritten as its own data-driven behaviour (place block, equip, fill bucket, shear,
+  insert into container, spawn mob and more). Rewrites of item-moving code are where duplication and consumption
+  bugs come back.
+evidence:
+- 'Sulfur cube feeding: core/dispenser/EquipSulfurCubeDispenseBehavior.java:19-36'
+- 'Dropper insertion into containers: core/dispenser/InsertIntoContainerDispenseBehavior.java:19-37'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: For each behaviour, check that exactly one item leaves the dispenser per success and none on failure,
+  including when the target changes in the same tick.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 5

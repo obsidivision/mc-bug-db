@@ -1,0 +1,11 @@
+name: check
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pyyaml
+      - run: python3 scripts/dbtool.py build
+      - name: INDEX.md and dist/ are up to date
+        run: git diff --exit-code -- INDEX.md dist/

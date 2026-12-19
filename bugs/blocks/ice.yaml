@@ -1,0 +1,20 @@
+id: ice
+title: Brittle and cracking ice
+system: Blocks & redstone
+kind: audit
+risk: low
+confidence: low
+status: none
+symbol: BrittleIceBlock.stepOn, CrackingIceBlock.slightlyMelt
+location: world/level/block/BrittleIceBlock.java:24
+why: New blocks that crack and melt from entities stepping on them, driven by scheduled ticks.
+evidence:
+- 'stepOn: BrittleIceBlock.java:24-35'
+- 'slightlyMelt: world/level/block/CrackingIceBlock.java:39'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Push them with pistons and check behaviour when chunks unload mid-crack.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 31

@@ -1,0 +1,22 @@
+id: pearl-endermite
+title: Ender pearl endermite spawns in the wrong dimension
+system: Cross-dimension
+kind: bug
+risk: high
+confidence: high
+status: reproduced
+symbol: ThrownEnderpearl.onHit
+location: world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:85
+why: The endermite is placed at the owner's current coordinates but added to the pearl's level. If the player has
+  changed dimension, it appears at their coordinates in the pearl's dimension, often mid-air and far from where
+  the pearl landed.
+evidence:
+- 'ThrownEnderpearl.onHit: world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:85'
+recent_change: Unchanged since 26.4.
+mojira: No cross-dimension report found. MC-268939 covers the same-dimension spawn spot.
+how_to_check: 'Reproduced on a 26.4.1 test server: 16 of 300 cross-dimension pearls spawned endermites in the overworld
+  at the player''s Nether coordinates, none in the Nether.'
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 2

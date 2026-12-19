@@ -1,0 +1,21 @@
+id: wind-fall
+title: Wind charge fall cap survives a later explosion
+system: Entities
+kind: bug
+risk: medium
+confidence: medium
+status: none
+symbol: ServerPlayer.onExplosionHit
+location: server/level/ServerPlayer.java:1403
+why: A non-wind explosion only clears the grace time and keeps the stored impact point, so fall damage stays capped
+  at the wind charge's impact height after a TNT hit.
+evidence:
+- 'ServerPlayer.onExplosionHit: server/level/ServerPlayer.java:1403'
+- 'LivingEntity.causeFallDamage: world/entity/LivingEntity.java:1824'
+recent_change: Unchanged since 26.4.
+mojira: No match found.
+how_to_check: Wind charge up, get launched by TNT higher, fall, and compare damage against a plain TNT launch.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 13

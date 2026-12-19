@@ -1,0 +1,20 @@
+id: shulker
+title: Shulker bullet homes on a target in another dimension
+system: Cross-dimension
+kind: bug
+risk: medium
+confidence: high
+status: none
+symbol: ShulkerBullet.tick
+location: world/entity/projectile/ShulkerBullet.java:188-191
+why: The bullet resolves its target with an any-dimension reference and keeps steering toward that target's coordinates
+  in its own dimension.
+evidence:
+- 'ShulkerBullet.tick: world/entity/projectile/ShulkerBullet.java:191'
+recent_change: Unchanged since 26.4.
+mojira: 'No match found. Related family: MC-149563.'
+how_to_check: Get targeted by a shulker next to an End gateway or portal, change dimension, and watch the bullet.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 10

@@ -1,0 +1,26 @@
+id: sulfur-cube-knockback-uses-attacker-aim
+title: Sulfur cube knockback follows the attacker's aim, even for arrows, explosions and attackers far away
+system: Entities
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: SulfurCube.knockback
+location: world/entity/monster/cubemob/SulfurCube.java:906-954
+why: When the cube holds a block, knockback direction and power are rebuilt from source.getEntity() (the owner or
+  attacker) eye position and look direction, not from the direct entity. An arrow, trident, TNT or wind charge therefore
+  pushes the cube along where its owner happens to be looking, and the owner can be far away or, because owners
+  resolve in any dimension, in another dimension.
+evidence:
+- 'Uses getEntity(), not getDirectEntity(): world/entity/monster/cubemob/SulfurCube.java:908, 918, 924-925, 932'
+- 'Explosions reach it with the igniting player as source entity: world/entity/monster/cubemob/SulfurCube.java:260-267'
+- 'Owners resolve in any dimension: world/entity/projectile/Projectile.java:88'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Shoot a block-holding cube from the side with a bow while looking away just before the arrow lands
+  (or light TNT and turn around); compare its flight direction with a hit from a plain slime.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- sulfur-cube
+- cross-dimension

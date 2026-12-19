@@ -1,0 +1,22 @@
+id: attack-packet
+title: Attack and punch packets split from interact
+system: Network
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: ServerGamePacketListenerImpl.handleAttack / handlePunch
+location: server/network/ServerGamePacketListenerImpl.java:1762, 1866
+why: Attacks now arrive in their own packet with a range check, and a separate punch packet resets attack strength
+  with no other check. New combat packets are a common source of desync between what the client shows and what the
+  server applies.
+evidence:
+- 'handleAttack range check: ServerGamePacketListenerImpl.java:1875'
+- 'handlePunch: ServerGamePacketListenerImpl.java:1762-1768'
+recent_change: New packets since 1.21.11. The listener has 62 changed methods.
+mojira: Not checked yet.
+how_to_check: Compare hits, sweeps and spear (piercing) attacks under lag and at the edge of reach.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 15

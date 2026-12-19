@@ -1,0 +1,21 @@
+id: redstone
+title: Redstone wire evaluation and update order
+system: Blocks & redstone
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: ExperimentalRedstoneWireEvaluator.updatePowerStrength
+location: world/level/redstone/ExperimentalRedstoneWireEvaluator.java:29
+why: Wire power and neighbour updates decide update order. Changes here can break or change machines without any
+  error.
+evidence:
+- 'ExperimentalRedstoneWireEvaluator: 9 methods changed'
+- 'CollectingNeighborUpdater.addAndRun: world/level/redstone/CollectingNeighborUpdater.java:68'
+recent_change: Changed since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Run order-dependent test machines on both the default and experimental redstone.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 20

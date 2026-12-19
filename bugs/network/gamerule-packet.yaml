@@ -1,0 +1,21 @@
+id: gamerule-packet
+title: Game rule packet decode changed in 26.4.1
+system: Network
+kind: audit
+risk: low
+confidence: high
+status: none
+symbol: ServerGamePacketListenerImpl.handleSetGameRule
+location: server/network/ServerGamePacketListenerImpl.java:807-826
+why: Rules now arrive as registry entries instead of keys, so an unknown rule fails at decode. The permission check
+  is still in place. Looks correct.
+evidence:
+- 'Permission check: ServerGamePacketListenerImpl.java:810'
+- 'Value length capped at 64: ServerboundSetGameRulePacket.java:31'
+recent_change: Changed in 26.4.1.
+mojira: Not checked yet.
+how_to_check: 'Low priority: confirm an unknown rule from a modded client disconnects cleanly.'
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 32

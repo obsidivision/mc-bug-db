@@ -1,0 +1,21 @@
+id: entity-unload
+title: Entity saving when chunks unload
+system: Chunks & world
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: PersistentEntitySectionManager
+location: world/level/entity/PersistentEntitySectionManager.java:228
+why: Decides which entities are saved and removed as chunks unload. Mistakes here lose or duplicate entities. The
+  26.x changes look like a refactor of chunk position handling, which still needs checking.
+evidence:
+- 'processUnloads: PersistentEntitySectionManager.java:228'
+- 14 methods changed since 1.21.11
+recent_change: Changed since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Move entities across chunk borders as the chunk unloads (minecarts, item frames, riding mobs).
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 21

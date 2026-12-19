@@ -1,0 +1,25 @@
+id: sulfur-cube-bucket-size
+title: Sulfur cube bucket stores age and content but not size or fuse
+system: Entities
+kind: audit
+risk: low
+confidence: low
+status: none
+symbol: SulfurCube.saveToBucketTag / loadFromBucketTag
+location: world/entity/monster/cubemob/SulfurCube.java:179-216
+why: The bucket keeps the default bucketable data, the swallowed-block component, age and age lock. Size is not
+  written, so an adult cube released from a bucket relies on the age boundary to restore its size. Bucketing is
+  blocked while primed, so the missing fuse looks safe, but any other path that buckets a cube needs the same check.
+evidence:
+- 'Bucket data written: world/entity/monster/cubemob/SulfurCube.java:179-187'
+- 'Bucket data read: world/entity/monster/cubemob/SulfurCube.java:211-216'
+- 'Primed cubes refuse interaction before the bucket path: world/entity/monster/cubemob/SulfurCube.java:522-546'
+- 'Size set from age: world/entity/monster/cubemob/SulfurCube.java:742-785'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Bucket adult and baby cubes holding blocks, release them, and compare size, health and the swallowed
+  block.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- sulfur-cube

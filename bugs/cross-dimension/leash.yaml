@@ -1,0 +1,22 @@
+id: leash
+title: Lead never breaks when the holder is in another dimension
+system: Cross-dimension
+kind: bug
+risk: medium
+confidence: low
+status: none
+symbol: Leashable.tickLeash
+location: world/entity/Leashable.java:141-173
+why: 'When the holder is in a different level, the whole distance block is skipped: no snap, no pull, no drop. The
+  mob stays leashed to a holder it cannot reach. This may be intended so the lead survives a round trip; that needs
+  checking.'
+evidence:
+- 'Level check guards every leash rule: world/entity/Leashable.java:157'
+- 'No leash drop on player teleport: ServerPlayer.teleport, server/level/ServerPlayer.java:1185'
+recent_change: 'Leashable: 3 methods changed since 1.21.11.'
+mojira: Not checked yet.
+how_to_check: Leash a mob, go through a portal, wait, come back far away and see whether the lead still exists.
+source: tracker-v1
+added: '2026-12-19'
+tags: []
+rank: 12

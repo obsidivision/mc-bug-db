@@ -1,0 +1,22 @@
+id: fishing-pull-other-dimension
+title: Fishing rod pulls hooked entities toward the owner's coordinates in another dimension
+system: Cross-dimension
+kind: bug
+risk: low
+confidence: high
+status: none
+symbol: FishingHook.pullEntity
+location: world/entity/projectile/FishingHook.java:520-525
+why: The pull vector is built from the owner's raw coordinates with no level check. Combined with the bobber staying
+  alive across dimensions (see the fishing entry), reeling in from another dimension yanks the hooked mob toward
+  a point that has nothing to do with the player.
+evidence:
+- 'Owner coordinates used directly: world/entity/projectile/FishingHook.java:521-524'
+- 'Bobber survives the dimension change: world/entity/projectile/FishingHook.java:251'
+recent_change: Unchanged since 26.4.
+mojira: Likely part of MC-202122.
+how_to_check: Hook a mob, go through a portal, reel in, and see where the mob is thrown.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- cross-dimension
