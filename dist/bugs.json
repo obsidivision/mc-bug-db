@@ -1,6 +1,6 @@
 {
  "game_version": "26.4.1",
- "count": 55,
+ "count": 58,
  "entries": [
   {
    "id": "pearl-endermite",
@@ -841,6 +841,35 @@
    "file": "bugs/cross-dimension/fishing-pull-other-dimension.yaml"
   },
   {
+   "id": "mace-smash-pushes-own-pets",
+   "title": "Mace smash knocks back the attacker's own pets and spares the victim's",
+   "system": "Combat & damage",
+   "kind": "bug",
+   "risk": "low",
+   "confidence": "high",
+   "status": "none",
+   "symbol": "MaceItem.knockbackPredicate",
+   "location": "world/item/MaceItem.java:140-153",
+   "why": "A smash attack pushes nearby living entities away, and the filter is meant to leave out tamed animals owned by the attacker. The ownership check binds the hit entity (the victim) under the name of the attacker, so it spares pets owned by the victim instead. A player smashing a mob next to their own dog or cat knocks the pet away, while in PvP the victim's pets around them are not pushed. The other checks in the same filter (allies, the attacker itself) use the real attacker.",
+   "evidence": [
+    "Ownership check tests the victim as owner: world/item/MaceItem.java:145-147",
+    "Filter is built with (attacker, victim): world/item/MaceItem.java:125-127",
+    "hurtEnemy passes the hit mob as the second entity: world/item/MaceItem.java:81",
+    "Ally check uses the attacker: world/item/MaceItem.java:144"
+   ],
+   "recent_change": "Not checked.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "Tame a wolf, make it stand within 3 blocks of a zombie, and smash the zombie with a mace from 3+ blocks up. The wolf should not move but is predicted to be knocked back. Then smash a player standing next to their own tamed wolf: that wolf is predicted to stay put.",
+   "source": "claude-2026-12-19",
+   "added": "2026-12-19",
+   "tags": [
+    "mace",
+    "pets",
+    "knockback"
+   ],
+   "file": "bugs/combat/mace-smash-pushes-own-pets.yaml"
+  },
+  {
    "id": "scoreboard-set-zero-feedback",
    "title": "Setting a score to 0 reports \"for 0 entities\" instead of the target",
    "system": "Commands & data",
@@ -1138,6 +1167,35 @@
    "file": "bugs/cross-dimension/sculk-shrieker-blames-other-dimension.yaml"
   },
   {
+   "id": "shield-blocks-hit-from-same-column",
+   "title": "A shield blocks any hit whose source is exactly above or below the defender",
+   "system": "Combat & damage",
+   "kind": "bug",
+   "risk": "low",
+   "confidence": "medium",
+   "status": "none",
+   "symbol": "LivingEntity.applyItemBlocking",
+   "location": "world/entity/LivingEntity.java:1333-1342",
+   "why": "Blocking compares the defender's horizontal facing with the horizontal direction to the damage source. When the source is in the defender's own vertical column, that direction has zero length and normalising it gives a zero vector, so the angle comes out at exactly 90 degrees. The shield's reduction only refuses angles strictly greater than its 90 degree limit, so the hit counts as in front and is blocked whichever way the defender faces. A source with no position at all is treated as behind (180 degrees), so the zero-vector case is the odd one out. The window is tiny (under 0.00001 blocks horizontally), so it mostly matters for sources placed by commands or riders.",
+   "evidence": [
+    "Horizontal direction normalised, then acos of the dot product: world/entity/LivingEntity.java:1336-1339",
+    "No source position counts as 180 degrees: world/entity/LivingEntity.java:1340-1341",
+    "Zero-length vectors normalise to ZERO: world/phys/Vec3.java:87-90",
+    "Only angles strictly above the limit are rejected: world/item/component/BlocksAttacks.java:168-170",
+    "Shield limit is 90 degrees: world/item/Items.java:2502"
+   ],
+   "recent_change": "BlocksAttacks is the data-driven blocking component.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "Have a player block with a shield facing north, then summon primed TNT at exactly their x and z a few blocks up (e.g. /summon tnt ~ ~3 ~ run as the player). The blast is predicted to be fully blocked; moving the TNT 0.1 blocks sideways behind them should not be blocked.",
+   "source": "claude-2026-12-19",
+   "added": "2026-12-19",
+   "tags": [
+    "shield",
+    "blocking"
+   ],
+   "file": "bugs/combat/shield-blocks-hit-from-same-column.yaml"
+  },
+  {
    "id": "squid-flees-other-dimension",
    "title": "Squid flee goal measures distance to an attacker in another dimension",
    "system": "Cross-dimension",
@@ -1360,6 +1418,34 @@
    "tags": [],
    "rank": 31,
    "file": "bugs/blocks/ice.yaml"
+  },
+  {
+   "id": "spear-charge-ignores-attack-modifiers",
+   "title": "Spear charge damage ignores Strength, Weakness and attack damage modifiers",
+   "system": "Combat & damage",
+   "kind": "audit",
+   "risk": "low",
+   "confidence": "low",
+   "status": "none",
+   "symbol": "KineticWeapon.damageEntities",
+   "location": "world/item/component/KineticWeapon.java:101-146",
+   "why": "The charge (kinetic) attack starts from the attacker's base attack damage attribute, not its current value, then adds a speed-based term. Strength, Weakness and attribute modifiers on the attacker or the weapon therefore do not change charge damage; only enchantments are applied afterwards. This may be intended, since the charge is meant to be driven by speed, but it differs from every other melee path, which uses the modified value.",
+   "evidence": [
+    "Base value, not current value: world/item/component/KineticWeapon.java:109",
+    "Damage is base plus speed term: world/item/component/KineticWeapon.java:133",
+    "Player path adds only enchantment damage and attack-strength scaling: world/entity/player/Player.java:1217-1229",
+    "Mob path adds only enchantment damage: world/entity/LivingEntity.java:2922-2927"
+   ],
+   "recent_change": "Spears and KineticWeapon are recent additions.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "Charge a zombie with a spear at the same speed with and without Strength II and compare the damage dealt (e.g. with /data get entity @e[type=zombie,limit=1] Health before and after). If they match, decide whether that is the intended design.",
+   "source": "claude-2026-12-19",
+   "added": "2026-12-19",
+   "tags": [
+    "spear",
+    "attributes"
+   ],
+   "file": "bugs/combat/spear-charge-ignores-attack-modifiers.yaml"
   },
   {
    "id": "sulfur-cube-bucket-size",

@@ -1,0 +1,28 @@
+id: spear-charge-ignores-attack-modifiers
+title: Spear charge damage ignores Strength, Weakness and attack damage modifiers
+system: Combat & damage
+kind: audit
+risk: low
+confidence: low
+status: none
+symbol: KineticWeapon.damageEntities
+location: world/item/component/KineticWeapon.java:101-146
+why: The charge (kinetic) attack starts from the attacker's base attack damage attribute, not its current value,
+  then adds a speed-based term. Strength, Weakness and attribute modifiers on the attacker or the weapon therefore
+  do not change charge damage; only enchantments are applied afterwards. This may be intended, since the charge
+  is meant to be driven by speed, but it differs from every other melee path, which uses the modified value.
+evidence:
+- 'Base value, not current value: world/item/component/KineticWeapon.java:109'
+- 'Damage is base plus speed term: world/item/component/KineticWeapon.java:133'
+- 'Player path adds only enchantment damage and attack-strength scaling: world/entity/player/Player.java:1217-1229'
+- 'Mob path adds only enchantment damage: world/entity/LivingEntity.java:2922-2927'
+recent_change: Spears and KineticWeapon are recent additions.
+mojira: Not checked yet.
+how_to_check: Charge a zombie with a spear at the same speed with and without Strength II and compare the damage
+  dealt (e.g. with /data get entity @e[type=zombie,limit=1] Health before and after). If they match, decide whether
+  that is the intended design.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- spear
+- attributes

@@ -1,0 +1,30 @@
+id: mace-smash-pushes-own-pets
+title: Mace smash knocks back the attacker's own pets and spares the victim's
+system: Combat & damage
+kind: bug
+risk: low
+confidence: high
+status: none
+symbol: MaceItem.knockbackPredicate
+location: world/item/MaceItem.java:140-153
+why: A smash attack pushes nearby living entities away, and the filter is meant to leave out tamed animals owned
+  by the attacker. The ownership check binds the hit entity (the victim) under the name of the attacker, so it spares
+  pets owned by the victim instead. A player smashing a mob next to their own dog or cat knocks the pet away, while
+  in PvP the victim's pets around them are not pushed. The other checks in the same filter (allies, the attacker
+  itself) use the real attacker.
+evidence:
+- 'Ownership check tests the victim as owner: world/item/MaceItem.java:145-147'
+- 'Filter is built with (attacker, victim): world/item/MaceItem.java:125-127'
+- 'hurtEnemy passes the hit mob as the second entity: world/item/MaceItem.java:81'
+- 'Ally check uses the attacker: world/item/MaceItem.java:144'
+recent_change: Not checked.
+mojira: Not checked yet.
+how_to_check: 'Tame a wolf, make it stand within 3 blocks of a zombie, and smash the zombie with a mace from 3+
+  blocks up. The wolf should not move but is predicted to be knocked back. Then smash a player standing next to
+  their own tamed wolf: that wolf is predicted to stay put.'
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- mace
+- pets
+- knockback
