@@ -55,3 +55,10 @@ search and the full entry list with citations. `dbtool.py build` regenerates it 
 entries, so it never needs editing by hand. It contains descriptions and file:line citations only, no game code.
 `.github/workflows/pages.yml` deploys it to GitHub Pages on every push to `main` once Pages is turned on
 (Settings > Pages > Source: GitHub Actions). The Pages site is public to anyone with the link.
+
+The page also draws a web of how entries connect. The links live in the `HUBS` and `LINKS` arrays near the top of
+`site/template.html`: each link joins two entry ids (or a shared-code hub) and is a `call` (a call path read in the
+code), `shared` (both entries cite the same class or method) or `inferred` (reasoning, drawn dashed), with a reason and
+a citation. A link to an id that no longer exists is skipped. When the page runs as a Claude page, its owner can also
+change statuses and keep private notes, and copy the status changes as YAML for the entry files; everywhere else,
+including GitHub Pages, it is read-only.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Minecraft 26.4.1 bug database</title>
-<meta name="claude:search" content="A tracker page for a database of likely bugs and audit areas in Minecraft Java 26.4.1. Bar charts count entries by game system, risk, kind and review status, split by risk level; clicking a bar filters the list. A searchable, sortable list shows each entry's explanation, file and line citations and how to check it. Similar to an issue tracker dashboard.">
+<meta name="claude:search" content="A tracker for a database of likely bugs and audit areas in Minecraft Java 26.4.1. Bar charts count entries by game system, risk, kind and review status, and a network web shows how entries connect through shared code, with call paths, shared classes and inferred links. You filter and search the list, open entries for their file and line citations, and the owner sets statuses and keeps notes. It resembles a bug triage board with a dependency graph.">
 <style>
 :root{color-scheme:light dark;
 --page:light-dark(#f7f7f5,#111110);--surf:light-dark(#ffffff,#1c1c1a);--surf2:light-dark(#f1f1ee,#252523);--wash:light-dark(#e9e9e5,#2e2e2b);
@@ -123,6 +123,75 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
 .item summary{grid-template-columns:minmax(0,1fr);gap:8px;padding:16px}.meta{justify-content:flex-start}.item summary .risk{order:-1}
 .body{padding:8px 16px 24px}.search{max-width:none;flex-basis:100%}.figs{gap:24px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:1ms!important;animation:none!important}}
+/* web of connected parts */
+:root{--st-none:light-dark(#c9c9c4,#4a4a46);--st-investigating:light-dark(#d18a00,#f2a600);--st-reproduced:light-dark(#dc3c3d,#e24d4e);--st-reported:light-dark(#257de0,#338ced);--st-fixed:light-dark(#0a8a1f,#0aac23);--st-notbug:light-dark(#a9a8a3,#6f6e69);--edge-call:light-dark(#8a8984,#8f8e88);--edge-shared:light-dark(#c4c3be,#55544f);--hub:light-dark(#1b1a18,#f2f2ef)}
+.web{margin-top:64px}
+.webhead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.webhead p{color:var(--sec);margin-top:4px;max-width:62ch}
+.webctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.chip{font:inherit;font-size:14px;height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--edge);background:var(--surf);color:var(--sec);cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s,color .15s}
+.chip:hover{background:var(--surf2);color:var(--h)}.chip:active{scale:.97}
+.chip[aria-pressed=true]{background:var(--h);color:var(--surf);border-color:var(--h)}
+.chip svg{flex:none}
+.webbox{margin-top:16px;background:var(--surf);border:1px solid var(--edge);border-radius:16px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,1fr) 340px;overflow:hidden}
+.graph{position:relative;padding:8px;min-height:420px}
+.graph svg{display:block;width:100%;touch-action:manipulation}
+.graph .sys{font-size:12px;font-weight:600;fill:var(--sec);paint-order:stroke;stroke:var(--surf);stroke-width:4px;stroke-linejoin:round}
+.graph .isle{fill:var(--surf2);stroke:none}
+.graph line{stroke-linecap:round;transition:opacity .15s}
+.graph line.call{stroke:var(--edge-call);stroke-width:1.5}
+.graph line.shared{stroke:var(--edge-shared);stroke-width:1.5}
+.graph line.inferred{stroke:var(--edge-call);stroke-width:1.25;stroke-dasharray:3 4}
+.graph .n{cursor:pointer;outline:none}
+.graph .n circle,.graph .n rect{stroke:var(--surf);stroke-width:2;transition:opacity .15s}
+.graph .n.hollow circle{fill:var(--surf)!important;stroke-width:2.5}
+.graph .n:focus-visible circle,.graph .n:focus-visible rect{stroke:var(--a5);stroke-width:3}
+.graph .n text{font-size:12px;fill:var(--h);paint-order:stroke;stroke:var(--surf);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+.graph .n.hub text{font-weight:600}
+.graph .n .hit{fill:transparent;stroke:none}
+.graph.focus line{opacity:.08}.graph.focus line.on{opacity:1}
+.graph.focus .n{opacity:.2}.graph.focus .n.on{opacity:1}
+.graph .n.off{opacity:.2}
+.graph .n.sel circle,.graph .n.sel rect{stroke:var(--h);stroke-width:2.5}
+.insp{border-left:1px solid var(--div);padding:24px;display:flex;flex-direction:column;gap:16px;max-height:640px;overflow:auto}
+.insp h3{font-size:17px;line-height:1.3}
+.insp .k{font-size:13px;color:var(--sec)}
+.insp .facts2{display:flex;flex-wrap:wrap;gap:8px}
+.lk{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--div)}
+.lk:first-child{border-top:0;padding-top:0}
+.lk button{font:inherit;text-align:left;background:none;border:0;padding:0;color:var(--h);font-weight:600;cursor:pointer;line-height:1.4}
+.lk button:hover{color:var(--a6)}
+.lk p{font-size:13px;color:var(--ink)}
+.lk .cite{font-size:12px;color:var(--sec);overflow-wrap:anywhere}
+.ltype{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--sec)}
+.ltype i{display:inline-block;width:16px;height:0;border-top:2px solid var(--edge-call)}
+.ltype i.shared{border-top-color:var(--edge-shared)}
+.ltype i.inferred{border-top-style:dashed}
+.hubs{display:grid;gap:4px}
+.hubs button{font:inherit;font-size:14px;display:flex;justify-content:space-between;gap:12px;background:none;border:0;padding:8px 10px;margin:0 -10px;border-radius:10px;color:var(--h);cursor:pointer;text-align:left}
+.hubs button:hover{background:var(--surf2)}
+.hubs b{font-variant-numeric:tabular-nums;color:var(--sec);font-weight:500}
+.mini{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.mini span{display:flex;justify-content:space-between}
+.mini b{font-variant-numeric:tabular-nums;color:var(--h)}
+.wlegend{display:flex;gap:8px 20px;flex-wrap:wrap;color:var(--sec);font-size:13px;margin-top:12px}
+.wlegend span{display:inline-flex;align-items:center;gap:6px}
+.dotk{width:10px;height:10px;border-radius:50%;display:inline-block}
+.dotk.hollow{background:transparent!important;box-shadow:inset 0 0 0 2px currentColor}
+.sq{width:10px;height:10px;border-radius:3px;background:var(--hub);display:inline-block}
+.webtable{margin-top:16px;background:var(--surf);border:1px solid var(--edge);border-radius:16px;padding:8px 16px;overflow-x:auto}
+/* live status and notes */
+.live{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start}
+.live select{width:100%}
+.live textarea{font:inherit;font-size:16px;width:100%;min-height:72px;resize:vertical;border:1px solid var(--edge);border-radius:10px;background:var(--page);color:var(--h);padding:10px 12px}
+.live .hint{font-size:12px;color:var(--mut);margin-top:6px}
+.conn{display:flex;flex-wrap:wrap;gap:8px}
+.conn button{font:inherit;font-size:13px;height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--edge);background:var(--surf);color:var(--h);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.conn button:hover{background:var(--surf2)}
+.changed{font-size:12px;color:var(--a6)}
+.livebar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+@media (max-width:900px){.webbox{grid-template-columns:minmax(0,1fr)}.insp{border-left:0;border-top:1px solid var(--div);max-height:none}}
+@media (max-width:600px){.live{grid-template-columns:minmax(0,1fr)}.graph{min-height:0}.webctl{width:100%}}
 </style>
 </head>
 <body>
@@ -158,8 +227,24 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
   </div>
 </section>
 
+<section class="web" aria-labelledby="webh">
+  <div class="webhead">
+    <div><h2 id="webh">How the entries connect</h2><p id="websub">Lines join entries that share code. Solid lines are call paths or shared classes read in the code; dashed lines are my inference. Select a dot to see why.</p></div>
+    <div class="webctl">
+      <button class="chip" id="winf" type="button" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-dasharray="3 3"><path d="M3 12h18"/></svg>Inferred links</button>
+      <button class="tv" id="wtv" type="button" aria-pressed="false">Show table</button>
+    </div>
+  </div>
+  <div class="webbox" id="webbox">
+    <div class="graph" id="graph"><svg id="gsvg" role="group" aria-label="Network of entries and the code they share"></svg></div>
+    <aside class="insp" id="insp" aria-live="polite"></aside>
+  </div>
+  <div class="webtable" id="wtable" hidden></div>
+  <div class="wlegend" id="wlegend"></div>
+</section>
+
 <div class="listhead">
-  <div><h2>Entries</h2><p id="count" aria-live="polite"></p></div>
+  <div><h2>Entries</h2><p id="count" aria-live="polite"></p><div class="livebar" id="chg" hidden><span class="changed" id="chgn"></span><button class="tv" id="chgcopy" type="button">Copy changes as YAML</button></div></div>
   <label><span class="sr">Sort by</span><select id="sort">
     <option value="risk">Sort by risk</option>
     <option value="system">Sort by system</option>
@@ -171,6 +256,7 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
 
 <footer>
   <p id="srcline">Built from dist/bugs.json.</p>
+  <p id="livenote">Statuses come from the database files. On the Claude page, the owner can change them and keep notes.</p>
   <p>This page holds descriptions and file:line citations only, no game code. Paths are relative to the decompiled <span class="cite">net/minecraft/</span> tree of 26.4.1. Anything that could let a client crash or overload a server is described as an area only and kept for private reporting to Mojang.</p>
 </footer>
 </main>
@@ -179,6 +265,72 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
 
 <script>
 const DB = /*BUGS_JSON*/null;
+</script>
+<script>
+const HUBS = [
+ {id:"h-entityref", sys:"Cross-dimension", label:"EntityReference", note:"Looks up owners, targets and attackers in every dimension.", at:"world/entity/EntityReference.java:78-82"},
+ {id:"h-sulfur", sys:"Entities", label:"SulfurCube", note:"New mob class shared by eight entries.", at:"world/entity/monster/cubemob/SulfurCube.java:90-1092"},
+ {id:"h-packets", sys:"Network", label:"ServerGamePacketListenerImpl", note:"Handles packets from the client.", at:"server/network/ServerGamePacketListenerImpl.java"},
+ {id:"h-teleport", sys:"Cross-dimension", sys2:"Chunks & world", label:"Entity.teleportCrossDimension", note:"Rebuilds an entity in the new dimension.", at:"world/entity/Entity.java:3190-3224"},
+ {id:"h-hopperadd", sys:"Items & trading", label:"HopperBlockEntity.addItem", note:"Moves a stack into a container; used by hoppers, crafters and droppers.", at:"world/level/block/entity/HopperBlockEntity.java:270"}
+];
+// type: call = a call path read in the code; shared = both entries cite the same class or method; inferred = my reasoning, not a code path
+const LINKS = [
+ ["entity-ref","h-entityref","shared","The entry is about this lookup itself.","world/entity/EntityReference.java:78-82"],
+ ["trident","h-entityref","call","isAcceptibleReturnOwner calls Projectile.getOwner, which resolves the owner through EntityReference.","ThrownTrident.java:99, Projectile.java:90"],
+ ["fishing","h-entityref","call","getPlayerOwner calls Projectile.getOwner, which resolves through EntityReference.","FishingHook.java:537, Projectile.java:90"],
+ ["fishing-pull-other-dimension","fishing","shared","Both are in FishingHook and use the same owner lookup.","FishingHook.java:251, 500"],
+ ["shulker","h-entityref","call","tick resolves its target through EntityReference.getEntity.","ShulkerBullet.java:191"],
+ ["pearl-endermite","h-entityref","call","onHit calls getOwner, which resolves through EntityReference.getEntity.","ThrownEnderpearl.java:71, 103"],
+ ["pearl-endermite","h-teleport","call","onHit teleports the owner with ServerPlayer.teleport.","ThrownEnderpearl.java:120"],
+ ["conduit","h-entityref","call","updateDestroyTarget resolves the kept target through EntityReference.getLivingEntity.","ConduitBlockEntity.java:203"],
+ ["goal-targets","h-entityref","call","LivingEntity.getLastHurtByMob resolves the attacker through EntityReference.getLivingEntity.","LivingEntity.java:602"],
+ ["squid-flees-other-dimension","goal-targets","call","The flee goal reads the same LivingEntity.getLastHurtByMob lookup.","Squid.java:248"],
+ ["fox","h-entityref","call","DefendTrustedTargetGoal resolves trusted players through EntityReference.getEntity.","Fox.java:761"],
+ ["neutral-mob-load-target-other-dimension","h-entityref","call","readPersistentAngerSaveData resolves the saved target through EntityReference.getLivingEntity.","NeutralMob.java:54"],
+ ["neutral-mob-load-target-other-dimension","goal-targets","shared","Both cite TargetGoal, which keeps the restored target.","TargetGoal.java:36-72"],
+ ["sculk-shrieker-blames-other-dimension","h-entityref","call","tryGetPlayer calls Projectile.getOwner and ItemEntity.getOwner, both resolved through EntityReference.","SculkShriekerBlockEntity.java:95-97"],
+ ["teleport","h-teleport","shared","The entry is about this method itself.","Entity.java:3190-3224"],
+ ["entity-unload","h-teleport","call","teleportCrossDimension adds the new entity with ServerLevel.addDuringTeleport, which hands it to the entity manager.","Entity.java:3213, ServerLevel.java:968-972"],
+ ["leash","h-teleport","inferred","The holder changes dimension through teleport and nothing on that path drops the lead.","ServerPlayer.java:1185"],
+ ["entity-ref","h-teleport","inferred","Lookups in every dimension only matter once something has changed dimension.",""],
+ ["sulfur-body","h-sulfur","shared","Cites SulfurCube.equipItem, shear and pickUpItem.","SulfurCube.java:508-730"],
+ ["sulfur-fuse","h-sulfur","shared","Cites SulfurCube.tickFuse.","SulfurCube.java:302-335"],
+ ["sulfur-cube-swap-drops-live-stack","h-sulfur","shared","Cites SulfurCube.equipItem.","SulfurCube.java:567-596"],
+ ["sulfur-cube-fuse-max-after-reload","h-sulfur","shared","Cites SulfurCube.readAdditionalSaveData.","SulfurCube.java:795-802"],
+ ["sulfur-cube-ignite-stat-air","h-sulfur","shared","Cites SulfurCube.mobInteract.","SulfurCube.java:508-565"],
+ ["sulfur-cube-knockback-uses-attacker-aim","h-sulfur","shared","Cites SulfurCube.knockback.","SulfurCube.java:904-952"],
+ ["sulfur-cube-bucket-size","h-sulfur","shared","Cites SulfurCube.saveToBucketTag and loadFromBucketTag.","SulfurCube.java:179-216"],
+ ["dispenser-feeds-dying-sulfur-cube","h-sulfur","call","EquipSulfurCubeDispenseBehavior.execute calls SulfurCube.equipItem.","EquipSulfurCubeDispenseBehavior.java:29"],
+ ["dispensers","dispenser-feeds-dying-sulfur-cube","shared","Both cite EquipSulfurCubeDispenseBehavior.","EquipSulfurCubeDispenseBehavior.java:19-36"],
+ ["dispensers","h-hopperadd","call","InsertIntoContainerDispenseBehavior.execute calls HopperBlockEntity.addItem.","InsertIntoContainerDispenseBehavior.java:28"],
+ ["hoppers","h-hopperadd","call","ejectItems and CrafterBlock.dispenseItem both call addItem.","HopperBlockEntity.java:158, CrafterBlock.java:195"],
+ ["armor-stand-dispense-false-success","dispensers","inferred","One of the rewritten dispenser behaviours.","PlaceArmorStandDispenseBehavior"],
+ ["sulfur-fuse","wind-fall","call","tickFuse calls Level.explode; ServerExplosion.hurtEntities then calls onExplosionHit on each player.","SulfurCube.java:316, ServerExplosion.java:213"],
+ ["sulfur-cube-ignite-stat-air","cauldron-water-potion-stat-air","shared","Same pattern: the use is counted after the stack is used up. Both cite CauldronInteractions.","tools/scans/use_after_consume.py"],
+ ["brewing-fuel-zero-uses","brewing","shared","Both are in BrewingStandBlockEntity; serverTick calls doBrew.","BrewingStandBlockEntity.java:160"],
+ ["brewing","hoppers","inferred","Hoppers fill and empty brewing stands, so consumption order matters.",""],
+ ["bundle-slots","hoppers","inferred","Container items travel through hoppers and droppers.",""],
+ ["block-transformer-codec-damage-default","block-transformer-rewrite","shared","Both cite BlockTransformer.","core/component/BlockTransformer.java:51"],
+ ["block-transformer-rewrite","dispensers","inferred","Dispensers gained a transform-block behaviour in the same rewrite.","TransformBlockDispenseBehavior"],
+ ["heightmaps","world-upgrade","call","RegionStorageUpgrader.upgradeTag runs the chunk data fixers, which now include the heightmap fix.","RegionStorageUpgrader.java:253"],
+ ["world-upgrade-delete-fallback","world-upgrade","shared","Both cite CopyOnWriteFileSystem.","CopyOnWriteFileSystem.java:253"],
+ ["entity-unload","world-upgrade","inferred","Entity region files go through the same upgrader.",""],
+ ["beds","clock","call","When enough players sleep, ServerLevel.tick moves the clock to the wake-up marker.","ServerLevel.java:372"],
+ ["trades","clock","inferred","Villager restocking follows the time of day.",""],
+ ["ice","fluids","call","CrackingIceBlock.slightlyMelt calls IceBlock.melt, which places water.","CrackingIceBlock.java:52, IceBlock.java:76"],
+ ["geyser-state-machine","fluids","inferred","Geysers check for water above them.","PotentSulfurBlockEntity.java:244"],
+ ["pistons","redstone","call","checkIfExtend reads the neighbour signal.","PistonBaseBlock.java:95"],
+ ["speleothem","pistons","inferred","Pistons push and break the rewritten dripstone and icicles.",""],
+ ["ice","pistons","inferred","Pistons push the new ice blocks.",""],
+ ["signs","h-packets","call","ServerGamePacketListenerImpl.updateSignText calls SignBlockEntity.updateSignText.","ServerGamePacketListenerImpl.java:2126"],
+ ["attack-packet","h-packets","shared","Cites handleAttack and handlePunch.","ServerGamePacketListenerImpl.java:1762, 1866"],
+ ["punch-packet-skips-checks","h-packets","shared","Cites handlePunch.","ServerGamePacketListenerImpl.java:1762-1768"],
+ ["punch-packet-skips-checks","attack-packet","shared","Same pair of combat packets.","ServerGamePacketListenerImpl.java:1762, 1866"],
+ ["gamerule-packet","h-packets","shared","Cites handleSetGameRule.","ServerGamePacketListenerImpl.java:807-826"],
+ ["payloads","h-packets","call","The game listener extends ServerCommonPacketListenerImpl, whose handleCustomPayload calls appendModInfo.","ServerCommonPacketListenerImpl.java:112"],
+ ["wind-fall","attack-packet","inferred","Both change how hits and knockback reach players.",""]
+];
 </script>
 <script>
 {
@@ -309,17 +461,19 @@ function item(e){
   const f=(l,v)=>v?`<div><h4>${l}</h4><p>${esc(v)}</p></div>`:'';
   return `<details class="item" id="e-${esc(e.id)}"><summary>${gauge(e.risk)}<div><div class="t">${esc(e.title)}</div><div class="sym">${esc(e.symbol||'')}${e.symbol?' in ':''}${esc(e.system)}</div></div>`+
   `<div class="meta"><span class="tag${e.kind==='bug'?' bug':''}">${KL[e.kind]}</span><span class="tag">${sicon(e.status)}${SL[e.status]}</span></div></summary>`+
-  `<div class="body">${f('Why it looks wrong',e.why)}`+
+  `<div class="body">${liveHTML(e)}${f('Why it looks wrong',e.why)}`+
   ((e.evidence||[]).length?`<div><h4>Evidence</h4><ul>${e.evidence.map(v=>`<li class="cite">${esc(v)}</li>`).join('')}</ul></div>`:'')+
-  f('How to check',e.how_to_check)+f('Recent change',e.recent_change)+f('Bug tracker',e.mojira)+
+  f('How to check',e.how_to_check)+f('Recent change',e.recent_change)+f('Bug tracker',e.mojira)+connHTML(e)+
   `<div class="facts"><span>Confidence <b>${RL[e.confidence]||esc(e.confidence)}</b></span><span>Added <b>${esc(fmtDate(e.added))}</b></span><span>Source <b>${esc(e.source)}</b></span><span>File <b class="cite">${esc(e.file)}</b></span></div></div></details>`;
 }
 function renderList(){
+  const openIds=new Set([...document.querySelectorAll('#list details[open]')].map(d=>d.id));
   const rows=E.filter(e=>match(e)).sort(sorters[st.sort]);
   $('count').textContent=rows.length===E.length?`All ${E.length} entries`:`${rows.length} of ${E.length} entries match`;
   if(!rows.length){$('list').innerHTML='<div class="empty"><p>No entries match these filters.</p><button class="btn" type="button" id="reset2">Clear filters</button></div>';$('reset2').onclick=reset;return}
   const show=rows.slice(0,st.shown);
   $('list').innerHTML=show.map(item).join('')+(rows.length>show.length?`<div class="more"><button class="btn" type="button" id="more">Show ${Math.min(40,rows.length-show.length)} more of ${rows.length-show.length}</button></div>`:'');
+  openIds.forEach(i=>{const d=document.getElementById(i);if(d)d.open=true});
   const m=$('more');if(m)m.onclick=()=>{st.shown+=40;renderList();toast(`Showing ${Math.min(st.shown,rows.length)} of ${rows.length}`)};
 }
 
@@ -327,7 +481,7 @@ function render(){
   syncSeg($('frisk'),st.risk);syncSeg($('fkind'),st.kind);
   $('fsys').value=st.system;$('fstat').value=st.status;
   $('reset').disabled=!(st.q||st.system||st.risk||st.kind||st.status);
-  renderCharts();renderList();
+  renderCharts();renderList();renderWeb();refreshCount();
 }
 function renderCharts(){
   chart('c-system','system','By system','Entries per game system, split by risk',bySys.map(d=>d[0]),s=>s,true);
@@ -345,8 +499,193 @@ $('reset').addEventListener('click',reset);
 addEventListener('resize',()=>{syncSeg($('frisk'),st.risk);syncSeg($('fkind'),st.kind)});
 addEventListener('claude:export',ev=>ev.detail.setRows('#list',E.filter(e=>match(e)).sort(sorters[st.sort]).map(e=>({
   Title:e.title,System:e.system,Risk:RL[e.risk],Kind:KL[e.kind],Status:SL[e.status],Confidence:e.confidence,Symbol:e.symbol||'',
-  Why:e.why||'',Evidence:(e.evidence||[]).join('; '),'How to check':e.how_to_check||'',File:e.file}))));
-render();
+  Why:e.why||'',Evidence:(e.evidence||[]).join('; '),'How to check':e.how_to_check||'',File:e.file,...(live.canEdit?{Notes:live.notes[e.id]||''}:{})}))));
+// ---- live status layer (works only inside a Claude page; on any other host the page stays read-only) ----
+E.forEach(e=>{e.yamlStatus=e.status});
+const live={db:null,canEdit:false,notes:{},over:{},drafts:{}};
+const SCOLOR=s=>`var(--st-${s})`;
+const HOLLOW=new Set(['fixed','notbug']);
+const statusDot=s=>`<span class="dotk${HOLLOW.has(s)?' hollow':''}" style="${HOLLOW.has(s)?'color':'background'}:${SCOLOR(s)}"></span>`;
+function applyStatus(id,s){const e=E.find(x=>x.id===id);if(!e||!STATS.includes(s))return;live.over[id]=s;e.status=s}
+function changedList(){return E.filter(e=>e.status!==e.yamlStatus)}
+
+// ---- graph data ----
+const NODES=[...E.map(e=>({id:e.id,e,hub:false})),...HUBS.map(h=>({id:h.id,h,hub:true}))];
+const NI=Object.fromEntries(NODES.map((n,i)=>[n.id,i]));
+const EDGES=LINKS.filter(l=>l[0] in NI&&l[1] in NI).map(([a,b,type,why,cite])=>({a,b,type,why,cite}));
+const ADJ={};NODES.forEach(n=>ADJ[n.id]=[]);
+EDGES.forEach((l,i)=>{ADJ[l.a].push(i);ADJ[l.b].push(i)});
+const TYPEL={call:'Call path in the code',shared:'Same class or method',inferred:'Inferred, not a code path'};
+const ORDER=['Cross-dimension','Chunks & world','Blocks & redstone','Items & trading','Entities','Player & inventory','Network'];
+const SYSO=[...ORDER.filter(s=>SYS.includes(s)),...SYS.filter(s=>!ORDER.includes(s))];
+const VW=1000,VH=640;
+const anchors={};SYSO.forEach((s,i)=>{const a=-Math.PI/2+i/SYSO.length*Math.PI*2;anchors[s]={x:VW/2+Math.cos(a)*360,y:VH/2+Math.sin(a)*225,a}});
+const RAD={high:9,medium:6.5,low:4.5};
+const nr=n=>n.hub?7:RAD[n.e.risk];
+const nsys=n=>n.hub?n.h.sys:n.e.system;
+const nanc=n=>{const a=anchors[nsys(n)];if(n.hub&&n.h.sys2){const b=anchors[n.h.sys2];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2}}return a};
+
+// deterministic force layout, run once in a virtual 1000 x 640 box
+(function layout(){
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  NODES.forEach(n=>{const an=nanc(n)||{x:VW/2,y:VH/2};n.x=an.x+(rnd()-.5)*120;n.y=an.y+(rnd()-.5)*90;n.vx=0;n.vy=0});
+  for(let it=0;it<500;it++){
+    const t=1-it/500;
+    for(let i=0;i<NODES.length;i++)for(let j=i+1;j<NODES.length;j++){
+      const p=NODES[i],q=NODES[j];let dx=q.x-p.x,dy=q.y-p.y,d2=dx*dx+dy*dy||.01,d=Math.sqrt(d2);
+      const min=nr(p)+nr(q)+16;let f=(p.hub&&q.hub?4000:nsys(p)===nsys(q)?900:2200)/d2;if(d<min)f+=(min-d)*.5;
+      dx/=d;dy/=d;p.vx-=dx*f;p.vy-=dy*f;q.vx+=dx*f;q.vy+=dy*f;
+    }
+    EDGES.forEach(l=>{const p=NODES[NI[l.a]],q=NODES[NI[l.b]];const same=nsys(p)===nsys(q),L=same?48:90,k=!same?.003:l.type==='inferred'?.02:.06;
+      let dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||.01;const f=(d-L)*k;dx/=d;dy/=d;p.vx+=dx*f;p.vy+=dy*f;q.vx-=dx*f;q.vy-=dy*f});
+    NODES.forEach(n=>{const an=nanc(n);if(an){const g=n.hub?.05:.035;n.vx+=(an.x-n.x)*g;n.vy+=(an.y-n.y)*g}
+      n.x+=Math.max(-20,Math.min(20,n.vx*t));n.y+=Math.max(-20,Math.min(20,n.vy*t));n.vx*=.55;n.vy*=.55;
+      n.x=Math.max(40,Math.min(VW-40,n.x));n.y=Math.max(36,Math.min(VH-24,n.y))});
+  }
+  SYSO.forEach(s=>{const ns=NODES.filter(n=>nsys(n)===s&&!(n.hub&&n.h.sys2));const cx=ns.reduce((a,n)=>a+n.x,0)/ns.length,cy=ns.reduce((a,n)=>a+n.y,0)/ns.length;anchors[s].cx=cx;anchors[s].cy=cy;anchors[s].rx=Math.max(48,...ns.map(n=>Math.abs(n.x-cx)+nr(n)+18));anchors[s].ry=Math.max(40,...ns.map(n=>Math.abs(n.y-cy)+nr(n)+18))});
+})();
+
+const W={sel:null,hover:null,inf:true,table:false};
+const nodeTitle=n=>n.hub?n.h.label:n.e.title;
+function edgesOf(id){return ADJ[id].map(i=>EDGES[i]).filter(l=>W.inf||l.type!=='inferred')}
+function drawGraph(){
+  const svg=$('gsvg'),w=svg.clientWidth||$('graph').clientWidth||800;
+  const h=Math.round(Math.max(420,Math.min(620,w*.64)));
+  const sx=x=>8+(x/VW)*(w-16),sy=y=>8+(y/VH)*(h-16);
+  svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.setAttribute('height',h);
+  const focus=W.hover||W.sel;const on=new Set();
+  if(focus){on.add(focus);edgesOf(focus).forEach(l=>{on.add(l.a);on.add(l.b)})}
+  $('graph').classList.toggle('focus',!!focus);
+  const fewN=focus&&!NODES[NI[focus]].hub&&on.size<=7;
+  const showLabel=n=>n.hub||n.id===focus||(fewN&&on.has(n.id));
+  let out='';
+  SYSO.forEach(s=>{const a=anchors[s];out+=`<ellipse class="isle" cx="${sx(a.cx).toFixed(1)}" cy="${sy(a.cy).toFixed(1)}" rx="${(a.rx/VW*(w-16)).toFixed(1)}" ry="${(a.ry/VH*(h-16)).toFixed(1)}"/>`});
+  const boxes=[];
+  SYSO.forEach(s=>{const a=anchors[s],tw=s.length*7.2,x=Math.min(w-tw/2-4,Math.max(tw/2+4,sx(a.cx))),y=Math.max(14,sy(a.cy-a.ry)+4);boxes.push([x-tw/2,y-12,x+tw/2,y+4]);out+=`<text class="sys" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${esc(s)}</text>`});
+  EDGES.forEach(l=>{if(!W.inf&&l.type==='inferred')return;const p=NODES[NI[l.a]],q=NODES[NI[l.b]];
+    out+=`<line class="${l.type}${focus&&(l.a===focus||l.b===focus)?' on':''}" x1="${sx(p.x).toFixed(1)}" y1="${sy(p.y).toFixed(1)}" x2="${sx(q.x).toFixed(1)}" y2="${sy(q.y).toFixed(1)}"/>`});
+  const labels=[];
+  NODES.forEach(n=>{
+    const x=sx(n.x),y=sy(n.y),r=nr(n);
+    const cls=['n',n.hub?'hub':'',!n.hub&&HOLLOW.has(n.e.status)?'hollow':'',on.has(n.id)?'on':'',W.sel===n.id?'sel':'',!n.hub&&!match(n.e)?'off':''].filter(Boolean).join(' ');
+    const lab=n.hub?`${n.h.label}, shared code`:`${n.e.title}, ${RL[n.e.risk]} risk, ${SL[n.e.status]}`;
+    const shape=n.hub?`<rect x="${(x-r).toFixed(1)}" y="${(y-r).toFixed(1)}" width="${2*r}" height="${2*r}" rx="3" fill="var(--hub)"/>`
+      :`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${SCOLOR(n.e.status)}" ${HOLLOW.has(n.e.status)?`style="stroke:${SCOLOR(n.e.status)}"`:''}/>`;
+    out+=`<g class="${cls}" data-id="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(lab)}" aria-pressed="${W.sel===n.id}"><circle class="hit" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(12,r+6)}"/>${shape}</g>`;
+    if(showLabel(n))labels.push({n,x,y,r});
+  });
+  // labels last so lines never cover them; keep inside the box
+  NODES.forEach(n=>{const x=sx(n.x),y=sy(n.y),r=nr(n);boxes.push([x-r,y-r,x+r,y+r])});
+  const ov=b=>boxes.reduce((t,o)=>t+Math.max(0,Math.min(b[2],o[2])-Math.max(b[0],o[0]))*Math.max(0,Math.min(b[3],o[3])-Math.max(b[1],o[1])),0);
+  labels.sort((p,q)=>(q.n.id===focus)-(p.n.id===focus)||(p.n.hub-q.n.hub));
+  labels.forEach(({n,x,y,r})=>{let t=nodeTitle(n);if(t.length>34&&focus!==n.id)t=t.slice(0,32)+'…';
+    const tw=t.length*(n.hub?7.2:6.6),g=6;
+    const cands=[[x+r+g,y+4,'start',[x+r+g,y-9,x+r+g+tw,y+5]],[x-r-g,y+4,'end',[x-r-g-tw,y-9,x-r-g,y+5]],[x,y+r+16,'middle',[x-tw/2,y+r+4,x+tw/2,y+r+18]],[x,y-r-8,'middle',[x-tw/2,y-r-20,x+tw/2,y-r-6]]]
+      .filter(c=>c[3][0]>=4&&c[3][2]<=w-4&&c[3][1]>=2&&c[3][3]<=h-2);
+    const own=b=>[b[0],b[1],b[2],b[3]];
+    let c=cands.length?cands.reduce((m,c)=>ov(own(c[3]))<ov(own(m[3]))?c:m):[x+r+g,y+4,'start',[0,0,0,0]];
+    boxes.push(c[3]);
+    out+=`<g class="n lab${n.hub?' hub':''}${on.has(n.id)?' on':''}" aria-hidden="true"><text x="${c[0].toFixed(1)}" y="${c[1].toFixed(1)}" text-anchor="${c[2]}">${esc(t)}</text></g>`});
+  svg.innerHTML=out;
+}
+
+function linkHTML(l,from){
+  const other=l.a===from?l.b:l.a,n=NODES[NI[other]];
+  return `<div class="lk"><span class="ltype"><i class="${l.type}"></i>${TYPEL[l.type]}</span><button type="button" data-go="${esc(other)}">${esc(nodeTitle(n))}</button><p>${esc(l.why)}</p>${l.cite?`<span class="cite">${esc(l.cite)}</span>`:''}</div>`;
+}
+function drawInspector(){
+  const box=$('insp');const id=W.sel;
+  if(!id){
+    const deg=NODES.map(n=>[n,edgesOf(n.id).length]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+    const c={call:0,shared:0,inferred:0};EDGES.forEach(l=>c[l.type]++);
+    const alone=NODES.filter(n=>!n.hub&&!ADJ[n.id].length).length;
+    box.innerHTML=`<div><h3>${EDGES.length} links between ${E.length} entries</h3><p class="k" style="margin-top:4px">Select a dot or a square to see what it touches and why.</p></div>`+
+      `<div class="mini"><span>${TYPEL.call}<b>${c.call}</b></span><span>${TYPEL.shared}<b>${c.shared}</b></span><span>${TYPEL.inferred}<b>${c.inferred}</b></span>${alone?`<span>Entries with no link yet<b>${alone}</b></span>`:''}</div>`+
+      `<div><p class="k" style="margin-bottom:8px">Most connected</p><div class="hubs">${deg.map(([n,d])=>`<button type="button" data-go="${esc(n.id)}"><span>${esc(nodeTitle(n))}</span><b>${d}</b></button>`).join('')}</div></div>`;
+    return;
+  }
+  const n=NODES[NI[id]],ls=edgesOf(id);
+  const head=n.hub?`<div><p class="k">Shared code</p><h3>${esc(n.h.label)}</h3><p style="margin-top:8px">${esc(n.h.note)}</p><p class="cite" style="margin-top:8px">${esc(n.h.at)}</p></div>`
+    :`<div><p class="k">${esc(n.e.system)}</p><h3>${esc(n.e.title)}</h3><div class="facts2" style="margin-top:12px"><span class="tag${n.e.kind==='bug'?' bug':''}">${KL[n.e.kind]}</span><span class="tag">${RL[n.e.risk]} risk</span><span class="tag">${statusDot(n.e.status)}${SL[n.e.status]}</span></div></div>`;
+  box.innerHTML=head+`<div><p class="k" style="margin-bottom:8px">${ls.length?`Connected to ${ls.length}`:'No links yet'}</p>${ls.map(l=>linkHTML(l,id)).join('')}</div>`+
+    `<div style="display:flex;gap:8px;flex-wrap:wrap">${n.hub?'':`<button class="btn" type="button" data-open="${esc(id)}">Open the entry</button>`}<button class="btn" type="button" data-clear="1">Clear selection</button></div>`;
+}
+function drawWebTable(){
+  const t=$('wtable');t.hidden=!W.table;$('webbox').hidden=W.table;$('wtv').textContent=W.table?'Show web':'Show table';$('wtv').setAttribute('aria-pressed',W.table);
+  if(!W.table)return;
+  t.innerHTML=`<table><thead><tr><th>From</th><th>To</th><th>How</th><th>Where</th></tr></thead><tbody>${EDGES.filter(l=>W.inf||l.type!=='inferred').map(l=>`<tr><td>${esc(nodeTitle(NODES[NI[l.a]]))}</td><td>${esc(nodeTitle(NODES[NI[l.b]]))}</td><td>${TYPEL[l.type]}. ${esc(l.why)}</td><td class="cite">${esc(l.cite)}</td></tr>`).join('')}</tbody></table>`;
+}
+function drawLegend(){
+  const used=STATS.filter(s=>E.some(e=>e.status===s));
+  $('wlegend').innerHTML=used.map(s=>`<span>${statusDot(s)}${SL[s]}</span>`).join('')+
+    `<span><span class="sq"></span>Shared code</span><span>Dot size shows risk</span>`;
+}
+function renderWeb(){drawGraph();drawInspector();drawLegend();drawWebTable()}
+function selectNode(id,scroll){W.sel=id;W.hover=null;renderWeb();if(scroll)$('webh').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});snap()}
+function openEntry(id){
+  const e=E.find(x=>x.id===id);if(!e)return;
+  if(!match(e))reset();
+  let d=document.getElementById('e-'+id);
+  if(!d){st.shown=E.length;renderList();d=document.getElementById('e-'+id)}
+  if(d){d.open=true;d.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});d.querySelector('summary').focus({preventScroll:true})}
+}
+const gEl=$('graph');
+gEl.addEventListener('pointerover',ev=>{const g=ev.target.closest('.n[data-id]');const id=g?g.dataset.id:null;if(id!==W.hover){W.hover=id;drawGraph()}
+  if(g){const n=NODES[NI[id]];tip.replaceChildren();const b=document.createElement('b');b.textContent=nodeTitle(n);const s=document.createElement('span');
+    s.textContent=n.hub?`Shared code, ${edgesOf(id).length} links`:`${RL[n.e.risk]} risk, ${SL[n.e.status]}, ${edgesOf(id).length} links`;tip.append(b,s);tip.style.opacity=1;
+    const r=ev.target.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(innerWidth-tw-8,Math.max(8,r.left+r.width/2-tw/2))+'px';tip.style.top=Math.max(8,r.top-th-10)+'px'}});
+gEl.addEventListener('pointerleave',()=>{W.hover=null;hideTip();drawGraph()});
+gEl.addEventListener('click',ev=>{const g=ev.target.closest('.n[data-id]');hideTip();if(g)selectNode(W.sel===g.dataset.id?null:g.dataset.id);else if(W.sel)selectNode(null)});
+gEl.addEventListener('keydown',ev=>{const g=ev.target.closest('.n[data-id]');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();const id=g.dataset.id;selectNode(W.sel===id?null:id);const again=gEl.querySelector(`.n[data-id="${CSS.escape(id)}"]`);again&&again.focus()}
+  if(ev.key==='Escape'&&W.sel){selectNode(null)}});
+$('insp').addEventListener('click',ev=>{const go=ev.target.closest('[data-go]');if(go){selectNode(go.dataset.go);return}
+  const op=ev.target.closest('[data-open]');if(op){openEntry(op.dataset.open);return}
+  if(ev.target.closest('[data-clear]'))selectNode(null)});
+$('wtable').addEventListener('click',()=>{});
+$('winf').addEventListener('click',()=>{W.inf=!W.inf;$('winf').setAttribute('aria-pressed',W.inf);renderWeb();toast(W.inf?'Showing inferred links':'Showing only links read in the code')});
+$('wtv').addEventListener('click',()=>{W.table=!W.table;drawWebTable();if(!W.table)drawGraph()});
+const gro=new ResizeObserver(()=>drawGraph());gro.observe($('graph'));
+
+// connections inside each entry, plus live status and notes
+function connHTML(e){
+  const ls=edgesOf(e.id);if(!ls.length)return '';
+  return `<div><h4>Connected entries</h4><div class="conn">${ls.map(l=>{const o=l.a===e.id?l.b:l.a;return `<button type="button" data-web="${esc(e.id)}" title="${esc(TYPEL[l.type])}">${esc(nodeTitle(NODES[NI[o]]))}</button>`}).join('')}</div></div>`;
+}
+function liveHTML(e){
+  if(!live.canEdit)return '';
+  const note=live.drafts[e.id]??live.notes[e.id]??'';
+  return `<div class="live"><div><h4>Your status</h4><select data-st="${esc(e.id)}" aria-label="Status for ${esc(e.title)}">${STATS.map(s=>`<option value="${s}"${s===e.status?' selected':''}>${SL[s]}</option>`).join('')}</select>${e.status!==e.yamlStatus?`<p class="hint">The database says ${esc(SL[e.yamlStatus]||e.yamlStatus)}.</p>`:''}</div>`+
+    `<div><h4>Your notes</h4><textarea data-note="${esc(e.id)}" id="note-${esc(e.id)}" placeholder="Repro steps, seeds, ticket numbers">${esc(note)}</textarea><p class="hint">Only you can see notes.</p></div></div>`;
+}
+$('list').addEventListener('click',ev=>{const b=ev.target.closest('[data-web]');if(b){ev.preventDefault();selectNode(b.dataset.web,true)}});
+$('list').addEventListener('change',ev=>{const s=ev.target.closest('select[data-st]');if(!s)return;const id=s.dataset.st;
+  applyStatus(id,s.value);saveStatus(id);renderCharts();renderWeb();refreshCount();toast(`Marked as ${SL[s.value].toLowerCase()}`)});
+const nt={};
+$('list').addEventListener('input',ev=>{const t=ev.target.closest('textarea[data-note]');if(!t)return;const id=t.dataset.note;live.drafts[id]=t.value;snap();clearTimeout(nt[id]);nt[id]=setTimeout(()=>commitNote(id),800)});
+$('list').addEventListener('focusout',ev=>{const t=ev.target.closest&&ev.target.closest('textarea[data-note]');if(t&&t.dataset.note in live.drafts){clearTimeout(nt[t.dataset.note]);commitNote(t.dataset.note)}});
+const busy={},again={};
+async function put(path,data){if(busy[path]){again[path]=data;return}busy[path]=true;
+  try{await live.db.doc(path).set(data)}catch(err){toast('That change did not save. Try again in a moment.')}
+  busy[path]=false;if(again[path]){const d=again[path];again[path]=null;put(path,d)}}
+function saveStatus(id){if(live.db)put('status/'+id,{id,status:E.find(e=>e.id===id).status,at:new Date().toISOString()})}
+function commitNote(id){if(!(id in live.drafts))return;live.notes[id]=live.drafts[id];delete live.drafts[id];snap();if(live.db)put('notes/'+id,{id,notes:live.notes[id],at:new Date().toISOString()})}
+function refreshCount(){const c=changedList().length;$('chg').hidden=!c||!live.canEdit;$('chgn').textContent=c===1?'1 status changed on this page':`${c} statuses changed on this page`}
+$('chgcopy').addEventListener('click',()=>{const y=changedList().map(e=>`# ${e.file}\nstatus: ${e.status}`).join('\n');
+  navigator.clipboard.writeText(y).then(()=>toast('Copied the changed statuses as YAML')).catch(()=>toast('Copy was blocked by the browser'))});
+async function connectLive(){
+  let db=null;try{db=await window.claude?.use?.('db')}catch{db=null}
+  if(!db)return;live.db=db;
+  db.collection('status').onSnapshot(snap=>{snap.docs.forEach(d=>{const v=d.data();applyStatus(v.id||d.id,v.status)});rerenderKeepingFocus()},()=>{});
+  db.collection('notes').onSnapshot(snap=>{const first=!live.canEdit;live.canEdit=true;snap.docs.forEach(d=>{const v=d.data();const id=v.id||d.id;if(typeof v.notes==='string')live.notes[id]=v.notes});
+    if(first){rerenderKeepingFocus();$('livenote').textContent='Status changes and notes save to your account. Viewers see your statuses; only you see notes.'}
+    else E.forEach(e=>{const t=document.getElementById('note-'+e.id);if(t&&document.activeElement!==t&&!(e.id in live.drafts))t.value=live.notes[e.id]??''});
+    refreshCount()},()=>{});
+}
+function rerenderKeepingFocus(){const a=document.activeElement;if(a&&a.matches&&a.matches('textarea[data-note],select[data-st]')){renderCharts();renderWeb();return}render()}
+const hot=window.claude?.hot;
+function snap(){hot?.snapshot?.(()=>({sel:W.sel,drafts:live.drafts}))}
+function boot(d){if(d?.sel&&d.sel in NI)W.sel=d.sel;Object.assign(live.drafts,d?.drafts||{});render();connectLive()}
+hot?.ready?hot.ready(boot):boot(hot?.data??{});
 if(location.hash.startsWith('#e-')){const d=document.getElementById(location.hash.slice(1));if(d){d.open=true;d.scrollIntoView()}}
 }
 </script>
