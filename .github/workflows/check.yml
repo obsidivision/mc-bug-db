@@ -8,4 +8,4 @@ jobs:
       - run: pip install pyyaml
       - run: python3 scripts/dbtool.py build
       - name: INDEX.md and dist/ are up to date
-        run: git diff --exit-code -- INDEX.md dist/
+        run: git diff --exit-code -- INDEX.md dist/ site/index.html

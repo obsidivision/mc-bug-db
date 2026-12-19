@@ -43,3 +43,8 @@ To verify an entry, clone mc-workbench, run `scripts/setup.sh 26.4.1`, then `mc 
 belong on public Mojira; report those to Mojang privately.
 
 CI (`.github/workflows/check.yml`) rejects malformed entries and an out-of-date `INDEX.md` or `dist/`.
+
+## Tracker page
+`site/index.html` is a single-file tracker page: charts by system, risk, kind and status (each split by risk), filters,
+search and the full entry list with citations. `dbtool.py build` regenerates it from `site/template.html` and the
+entries, so it never needs editing by hand. It contains descriptions and file:line citations only, no game code.

@@ -4,7 +4,7 @@
   scripts/dbtool.py import-seed seed/tracker-v1.yaml   # split a compact seed list into bugs/<system>/<id>.yaml
   scripts/dbtool.py add FILE.yaml [--source NAME]     # same, for a batch of new entries (refuses duplicate ids)
   scripts/dbtool.py check                             # validate every entry, exit 1 on errors
-  scripts/dbtool.py build                             # check, then write dist/bugs.json, dist/bugs.csv, INDEX.md
+  scripts/dbtool.py build                             # check, then write dist/, INDEX.md, site/index.html
 """
 import csv, datetime, json, re, sys
 from pathlib import Path
@@ -134,7 +134,22 @@ def cmd_build():
         for e in clean:
             w.writerow(["; ".join(e.get(c, [])) if c in ("evidence", "tags") else e.get(c, "") for c in cols])
     write_index(entries)
-    print(f"{len(entries)} entries OK -> dist/bugs.json, dist/bugs.csv, INDEX.md")
+    write_site(clean)
+    print(f"{len(entries)} entries OK -> dist/bugs.json, dist/bugs.csv, INDEX.md, site/index.html")
+
+
+def write_site(clean):
+    """Embed the entries into site/template.html so the tracker page is one self-contained file."""
+    tpl = ROOT / "site" / "template.html"
+    if not tpl.exists():
+        return
+    data = json.dumps({"game_version": GAME_VERSION, "count": len(clean), "entries": clean},
+                      ensure_ascii=False, separators=(",", ":"))
+    data = data.replace("</", "<\\/").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    html = tpl.read_text()
+    if "/*BUGS_JSON*/null" not in html:
+        sys.exit("site/template.html: data placeholder missing")
+    (ROOT / "site" / "index.html").write_text(html.replace("/*BUGS_JSON*/null", data))
 
 
 def write_index(entries):

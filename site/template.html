@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minecraft 26.4.1 bug database</title>
+<meta name="claude:search" content="A tracker page for a database of likely bugs and audit areas in Minecraft Java 26.4.1. Bar charts count entries by game system, risk, kind and review status, split by risk level; clicking a bar filters the list. A searchable, sortable list shows each entry's explanation, file and line citations and how to check it. Similar to an issue tracker dashboard.">
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#f7f7f5,#111110);--surf:light-dark(#ffffff,#1c1c1a);--surf2:light-dark(#f1f1ee,#252523);--wash:light-dark(#e9e9e5,#2e2e2b);
+--edge:light-dark(#e0e0dc,#33332f);--div:light-dark(#ebebe7,#2a2a27);
+--h:light-dark(#1b1a18,#f2f2ef);--ink:light-dark(#363531,#d9d9d4);--sec:light-dark(#65645f,#a3a29c);--mut:light-dark(#888782,#8a8984);
+--grid:light-dark(#e7e7e7,#303030);
+--a5:light-dark(#2370cd,#338ced);--a6:light-dark(#1b64be,#519ced);--a7:light-dark(#1757ac,#84b9f3);
+--r-low:light-dark(#84b9f3,#1757ac);--r-medium:light-dark(#257de0,#338ced);--r-high:light-dark(#0e3d7e,#b6d5f8);
+--tip:#1b1a18;--tipink:#f2f2ef;
+--shadow:0 1px 2px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.04);
+--ease:cubic-bezier(.2,.8,.2,1)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+main{max-width:1200px;margin:0 auto;padding:48px 32px 96px}
+h1,h2,h3{color:var(--h);margin:0;letter-spacing:-.02em;line-height:1.15}
+h1{font-size:32px;font-weight:700;max-width:22ch}
+h2{font-size:17px;font-weight:700}
+h3{font-size:15px;font-weight:700;letter-spacing:-.01em}
+p{margin:0}
+.lede{margin-top:8px;color:var(--sec);font-size:17px;max-width:62ch}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.figs{display:flex;gap:32px;flex-wrap:wrap}
+.fig b{display:block;font-size:22px;color:var(--h);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+.fig span{color:var(--sec);font-size:13px}
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:32px}
+.search{position:relative;flex:1 1 180px;max-width:280px}
+.search svg{position:absolute;left:12px;top:50%;translate:0 -50%;color:var(--mut);pointer-events:none}
+input[type=search],select{font:inherit;font-size:16px;height:44px;border:1px solid var(--edge);border-radius:10px;background:var(--surf);color:var(--h);padding:0 12px}
+input[type=search]{width:100%;padding-left:36px}
+select{padding-right:32px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888782' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;cursor:pointer}
+input[type=search]:hover,select:hover{background-color:var(--surf2)}
+:is(input,select,button,summary,[tabindex]):focus-visible{outline:2px solid var(--a5);outline-offset:2px}
+.seg{position:relative;display:inline-flex;background:var(--wash);border-radius:10px;padding:4px;height:44px}
+.seg button{position:relative;z-index:1;font:inherit;font-size:14px;border:0;background:none;color:var(--sec);padding:0 12px;border-radius:7px;cursor:pointer;transition:color .15s}
+.seg button:hover{color:var(--h)}
+.seg button[aria-pressed=true]{color:var(--h);font-weight:600}
+.seg button:active{scale:.97}
+.thumb{position:absolute;top:4px;bottom:4px;left:0;border-radius:7px;background:var(--surf);box-shadow:0 1px 2px rgba(0,0,0,.08);transition:transform .2s var(--ease),width .2s var(--ease)}
+.btn{font:inherit;font-size:14px;height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--edge);background:var(--surf);color:var(--h);cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--surf2)}.btn:active{scale:.97}
+.btn:disabled{color:var(--mut);cursor:default;background:var(--surf)}.btn:disabled:active{scale:1}
+/* chart surface */
+.board{margin-top:24px;background:var(--surf);border:1px solid var(--edge);border-radius:16px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
+.cell{padding:24px}
+.side{border-left:1px solid var(--div)}
+:is(.side,.main) .cell+.cell{border-top:1px solid var(--div)}
+.chead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:16px}
+.chead p{color:var(--sec);font-size:13px;margin-top:4px}
+.tv{font:inherit;font-size:13px;color:var(--a6);background:none;border:0;padding:4px 8px;margin:-4px -8px;border-radius:6px;cursor:pointer;white-space:nowrap;min-height:32px}
+.tv:hover{background:var(--surf2);color:var(--a7)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--sec);font-size:13px;margin-top:16px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.rows{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.5em;gap:12px;align-items:center;border-radius:6px;padding:2px 0}
+.side .row{grid-template-columns:7.5em minmax(0,1fr) 2.5em}
+.row .lab{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .num{font-size:13px;color:var(--h);text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.row.zero .lab,.row.zero .num{color:var(--mut);font-weight:400}
+.track{position:relative;height:20px;display:flex;gap:2px}
+.track::before{content:"";position:absolute;inset:0 auto 0 0;width:1px;background:var(--grid)}
+.seg-bar{height:100%;border:0;padding:0;cursor:pointer;transition:opacity .15s;flex:none}
+.seg-bar:last-child{border-radius:0 4px 4px 0}
+.rows.dim .seg-bar{opacity:.35}.rows.dim .seg-bar.on{opacity:1}
+.row.sel .lab{color:var(--h);font-weight:600}
+.ticks{display:grid;grid-template-columns:9.5em minmax(0,1fr) 2.5em;gap:12px;margin-top:8px}
+.ticks div{position:relative;height:16px;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}
+.ticks span{position:absolute;translate:-50% 0}
+.ticks span:first-child{translate:0 0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--div)}
+th{color:var(--sec);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+/* list */
+.listhead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-top:64px}
+.listhead p{color:var(--sec);margin-top:4px}
+.list{margin-top:16px;background:var(--surf);border:1px solid var(--edge);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.item{border-top:1px solid var(--div)}.item:first-child{border-top:0}
+.item summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:6.5em minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 24px;transition:background .15s}
+.item summary::-webkit-details-marker{display:none}
+.item summary:hover{background:var(--surf2)}
+.item[open] summary{background:var(--surf2)}
+.t{color:var(--h);font-weight:600;line-height:1.4}
+.sym{color:var(--sec);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.meta{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.tag{font-size:12px;line-height:1;padding:6px 8px;border-radius:6px;background:var(--wash);color:var(--ink);white-space:nowrap;display:inline-flex;gap:4px;align-items:center}
+.tag.bug{background:var(--h);color:var(--surf)}
+.risk{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink)}
+.gauge{display:inline-flex;gap:2px;align-items:flex-end}
+.gauge i{width:4px;border-radius:2px;background:var(--wash)}
+.gauge i:nth-child(1){height:6px}.gauge i:nth-child(2){height:10px}.gauge i:nth-child(3){height:14px}
+.body{padding:8px 24px 24px calc(6.5em + 40px);display:grid;gap:16px;max-width:calc(72ch + 6.5em + 64px)}
+.body h4{margin:0 0 4px;font-size:13px;color:var(--sec);font-weight:600}
+.body ul{margin:0;padding-left:18px}
+.body li{overflow-wrap:anywhere}
+.cite{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;color:var(--h)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 24px;color:var(--sec);font-size:13px}
+.facts b{color:var(--ink);font-weight:600}
+.empty{padding:48px 24px;text-align:center;color:var(--sec)}
+.empty .btn{margin-top:16px}
+.more{display:flex;justify-content:center;padding:16px;border-top:1px solid var(--div)}
+footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-width:80ch}
+/* tooltip, toast */
+.tip{position:fixed;z-index:20;pointer-events:none;background:var(--tip);color:var(--tipink);border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.18);opacity:0;transition:opacity .1s}
+.tip b{display:block;font-size:15px}
+.tip span{color:#b8b7b1}
+.tip i{display:inline-block;width:12px;height:2px;margin-right:6px;vertical-align:middle}
+.toast{position:fixed;left:50%;bottom:24px;translate:-50% 16px;z-index:30;background:var(--tip);color:var(--tipink);padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .24s var(--ease),translate .24s var(--ease);max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1;translate:-50% 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:900px){main{padding:32px 24px 64px}.board{grid-template-columns:minmax(0,1fr)}.side{border-left:0;border-top:1px solid var(--div)}.top{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){main{padding:24px 16px 64px}h1{font-size:28px}.lede{font-size:15px}.cell{padding:16px}
+.row,.ticks{grid-template-columns:7em minmax(0,1fr) 2em;gap:8px}.side .row{grid-template-columns:7em minmax(0,1fr) 2em}
+.item summary{grid-template-columns:minmax(0,1fr);gap:8px;padding:16px}.meta{justify-content:flex-start}.item summary .risk{order:-1}
+.body{padding:8px 16px 24px}.search{max-width:none;flex-basis:100%}.figs{gap:24px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:1ms!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header class="top">
+  <div>
+    <h1 id="headline">Likely bugs in Minecraft Java 26.4.1</h1>
+    <p class="lede">Every entry cites the file and line it is based on. Click a bar to filter the list; open an entry for its reasoning and how to check it.</p>
+  </div>
+  <div class="figs" id="figs"></div>
+</header>
+
+<div class="filters" role="search">
+  <label class="search"><span class="sr">Search entries</span>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search title, class or file" autocomplete="off">
+  </label>
+  <label><span class="sr">System</span><select id="fsys"></select></label>
+  <div class="seg" id="frisk" role="group" aria-label="Risk"></div>
+  <div class="seg" id="fkind" role="group" aria-label="Kind"></div>
+  <label><span class="sr">Status</span><select id="fstat"></select></label>
+  <button class="btn" id="reset" type="button">Clear</button>
+</div>
+
+<section class="board" aria-label="Charts">
+  <div class="main">
+    <div class="cell" id="c-system"></div>
+    <div class="cell" id="c-kind"></div>
+  </div>
+  <div class="side">
+    <div class="cell" id="c-risk"></div>
+    <div class="cell" id="c-status"></div>
+  </div>
+</section>
+
+<div class="listhead">
+  <div><h2>Entries</h2><p id="count" aria-live="polite"></p></div>
+  <label><span class="sr">Sort by</span><select id="sort">
+    <option value="risk">Sort by risk</option>
+    <option value="system">Sort by system</option>
+    <option value="new">Sort by newest</option>
+    <option value="title">Sort by title</option>
+  </select></label>
+</div>
+<div class="list" id="list"></div>
+
+<footer>
+  <p id="srcline">Built from dist/bugs.json.</p>
+  <p>This page holds descriptions and file:line citations only, no game code. Paths are relative to the decompiled <span class="cite">net/minecraft/</span> tree of 26.4.1. Anything that could let a client crash or overload a server is described as an area only and kept for private reporting to Mojang.</p>
+</footer>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const DB = /*BUGS_JSON*/null;
+</script>
+<script>
+{
+const E = DB.entries;
+const RISKS = ['high','medium','low'];
+const RL = {high:'High',medium:'Medium',low:'Low'};
+const KINDS = ['bug','audit'];
+const KL = {bug:'Bug',audit:'Audit area'};
+const STATS = ['none','investigating','reproduced','reported','fixed','notbug'];
+const SL = {none:'Unchecked',investigating:'Investigating',reproduced:'Reproduced',reported:'Reported',fixed:'Fixed',notbug:'Not a bug'};
+const SYS = [...new Set(E.map(e=>e.system))].sort();
+const $ = id=>document.getElementById(id);
+const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st = {q:'',system:'',risk:'',kind:'',status:'',sort:'risk',shown:40};
+const tables = {};
+
+// key figures (each appears once on the page)
+const cites = E.reduce((n,e)=>n+(e.evidence||[]).length,0);
+const last = E.map(e=>e.added).sort().pop();
+const fmtDate = s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+$('figs').innerHTML = [[E.length,'entries'],[cites,'file:line citations'],[SYS.length,'game systems'],[fmtDate(last),'last added']]
+  .map(([v,l])=>`<div class="fig"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+$('srcline').textContent = `Built from dist/bugs.json: ${DB.count} entries for Minecraft Java ${DB.game_version}.`;
+const bySys = SYS.map(s=>[s,E.filter(e=>e.system===s).length]).sort((a,b)=>b[1]-a[1]);
+$('headline').textContent = `${bySys[0][0]} code holds the most entries: ${bySys[0][1]} of ${E.length}`;
+
+// controls
+$('fsys').innerHTML = '<option value="">All systems</option>'+SYS.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('');
+$('fstat').innerHTML = '<option value="">Any status</option>'+STATS.map(s=>`<option value="${s}">${SL[s]}</option>`).join('');
+function seg(el,key,opts){
+  el.innerHTML = '<span class="thumb"></span>'+opts.map(([v,l])=>`<button type="button" data-v="${v}">${l}</button>`).join('');
+  el.addEventListener('click',ev=>{const b=ev.target.closest('button');if(b)set(key,b.dataset.v)});
+}
+seg($('frisk'),'risk',[['','All'],...RISKS.map(r=>[r,RL[r]])]);
+seg($('fkind'),'kind',[['','All'],['bug','Bugs'],['audit','Audits']]);
+function syncSeg(el,v){
+  const bs=[...el.querySelectorAll('button')];let on=bs[0];
+  bs.forEach(b=>{const p=b.dataset.v===v;b.setAttribute('aria-pressed',p);if(p)on=b});
+  const th=el.querySelector('.thumb');th.style.width=on.offsetWidth+'px';th.style.transform=`translateX(${on.offsetLeft}px)`;
+}
+
+const match = (e,skip)=>{
+  if(skip!=='system'&&st.system&&e.system!==st.system)return false;
+  if(skip!=='risk'&&st.risk&&e.risk!==st.risk)return false;
+  if(skip!=='kind'&&st.kind&&e.kind!==st.kind)return false;
+  if(skip!=='status'&&st.status&&e.status!==st.status)return false;
+  if(st.q){const h=[e.title,e.symbol,e.location,e.id,e.system,e.why,...(e.evidence||[])].join(' ').toLowerCase();
+    if(!st.q.toLowerCase().split(/\s+/).filter(Boolean).every(w=>h.includes(w)))return false}
+  return true;
+};
+
+const toastEl=$('toast');let tt;
+function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('show'),2600)}
+
+const label = {system:s=>s,risk:r=>RL[r]+' risk',kind:k=>KL[k]+'s',status:s=>SL[s]};
+function set(key,v,quiet){
+  if(key==='q'){st.q=v}else{st[key]=st[key]===v&&!quiet?'':v}
+  st.shown=40;render();
+  if(key!=='q'){const n=E.filter(e=>match(e)).length;
+    toast(st[key]?`Showing ${label[key](st[key])}: ${n} ${n===1?'entry':'entries'}`:`${key[0].toUpperCase()+key.slice(1)} filter cleared`)}
+}
+
+// nice ticks: 1, 2, 2.5, 5 x 10^n
+function niceMax(m){const p=10**Math.floor(Math.log10(Math.max(1,m)));for(const k of [.1,.2,.25,.5,1,2,2.5,5,10]){const step=k*p;if(step<1||step%1)continue;const n=Math.ceil(m/step);if(n<=5)return {max:Math.max(1,n)*step,step}}}
+
+// a chart: rows of bars split by risk, scoped by every filter except its own dimension
+function chart(id,key,title,sub,cats,lab,scale){
+  const pool=E.filter(e=>match(e,key));
+  const data=cats.map(c=>{const es=pool.filter(e=>e[key]===c);return {c,total:es.length,parts:RISKS.map(r=>[r,es.filter(e=>e.risk===r).length])}});
+  const m=Math.max(1,...data.map(d=>d.total));const t=niceMax(m);
+  const box=$(id);const tbl=tables[id];
+  const head=`<div class="chead"><div><h3>${esc(title)}</h3><p>${esc(sub)}</p></div><button class="tv" type="button" data-t="${id}" aria-pressed="${!!tbl}">${tbl?'Show chart':'Show table'}</button></div>`;
+  if(tbl){
+    box.innerHTML=head+`<div class="scroll"><table><thead><tr><th>${esc(title.replace(/^By /,'').replace(/^./,c=>c.toUpperCase()))}</th>${RISKS.map(r=>`<th class="n">${RL[r]}</th>`).join('')}<th class="n">Total</th></tr></thead><tbody>`+
+      data.map(d=>`<tr><td>${esc(lab(d.c))}</td>${d.parts.map(([,n])=>`<td class="n">${n}</td>`).join('')}<td class="n">${d.total}</td></tr>`).join('')+`</tbody></table></div>`;
+    return;
+  }
+  const sel=st[key];
+  const rows=data.map(d=>`<div class="row${d.total?'':' zero'}${sel===d.c?' sel':''}"><span class="lab" title="${esc(lab(d.c))}">${esc(lab(d.c))}</span><div class="track">`+
+    d.parts.filter(([,n])=>n).map(([r,n])=>`<button type="button" class="seg-bar${!sel||sel===d.c?' on':''}" style="width:calc(${n/t.max*100}% - 2px);background:var(--r-${r})" data-k="${key}" data-v="${esc(d.c)}" data-r="${r}" data-n="${n}" data-tot="${d.total}" aria-label="${esc(lab(d.c))}, ${RL[r]} risk: ${n} of ${d.total}. Filter by ${esc(lab(d.c))}"></button>`).join('')+
+    `</div><span class="num">${d.total}</span></div>`).join('');
+  const ticks=[];for(let v=0;v<=t.max+1e-9;v+=t.step)ticks.push(v);
+  box.innerHTML=head+`<div class="rows${sel?' dim':''}">${rows}</div>`+
+    (scale?`<div class="ticks" aria-hidden="true"><span></span><div>${ticks.map(v=>`<span style="left:${v/t.max*100}%">${v}</span>`).join('')}</div><span></span></div>`:'')+
+    (scale?`<div class="legend">${RISKS.map(r=>`<span><i style="background:var(--r-${r})"></i>${RL[r]} risk</span>`).join('')}</div>`:'');
+}
+
+document.querySelector('.board').addEventListener('click',ev=>{
+  const tv=ev.target.closest('.tv');
+  if(tv){tables[tv.dataset.t]=!tables[tv.dataset.t];renderCharts();const b=document.querySelector(`.tv[data-t="${tv.dataset.t}"]`);b&&b.focus();return}
+  const b=ev.target.closest('.seg-bar');if(!b)return;
+  hideTip();set(b.dataset.k,b.dataset.v);
+  if(b.dataset.k==='system')$('fsys').value=st.system;if(b.dataset.k==='status')$('fstat').value=st.status;
+});
+
+// tooltip
+const tip=$('tip');
+function showTip(b,x,y){
+  const lab=b.dataset.k==='status'?SL[b.dataset.v]:b.dataset.k==='kind'?KL[b.dataset.v]:b.dataset.k==='risk'?RL[b.dataset.v]+' risk':b.dataset.v;
+  tip.replaceChildren();
+  const v=document.createElement('b');v.textContent=`${b.dataset.n} ${b.dataset.n==='1'?'entry':'entries'}`;
+  const l=document.createElement('div');const k=document.createElement('i');k.style.background=`var(--r-${b.dataset.r})`;
+  l.append(k,document.createTextNode(`${RL[b.dataset.r]} risk`));
+  const s=document.createElement('span');s.textContent=`${lab}, ${b.dataset.tot} in all`;
+  tip.append(v,l,s);tip.style.opacity=1;
+  const w=tip.offsetWidth,h=tip.offsetHeight;
+  tip.style.left=Math.min(innerWidth-w-8,Math.max(8,x-w/2))+'px';tip.style.top=Math.max(8,y-h-12)+'px';
+}
+function hideTip(){tip.style.opacity=0}
+const board=document.querySelector('.board');
+board.addEventListener('pointermove',ev=>{const b=ev.target.closest('.seg-bar');b?showTip(b,ev.clientX,ev.clientY):hideTip()});
+board.addEventListener('pointerleave',hideTip);
+board.addEventListener('focusin',ev=>{const b=ev.target.closest('.seg-bar');if(b){const r=b.getBoundingClientRect();showTip(b,r.left+r.width/2,r.top)}});
+board.addEventListener('focusout',hideTip);
+addEventListener('scroll',hideTip,{passive:true});
+
+// list
+const rank={high:0,medium:1,low:2},krank={bug:0,audit:1};
+const sorters={
+  risk:(a,b)=>rank[a.risk]-rank[b.risk]||krank[a.kind]-krank[b.kind]||rank[a.confidence]-rank[b.confidence]||a.title.localeCompare(b.title),
+  system:(a,b)=>a.system.localeCompare(b.system)||rank[a.risk]-rank[b.risk]||a.title.localeCompare(b.title),
+  new:(a,b)=>b.added.localeCompare(a.added)||rank[a.risk]-rank[b.risk]||a.title.localeCompare(b.title),
+  title:(a,b)=>a.title.localeCompare(b.title)};
+const gauge=r=>`<span class="risk"><span class="gauge" aria-hidden="true">${[2,1,0].map(i=>`<i style="${rank[r]<=i?`background:var(--r-${r})`:''}"></i>`).join('')}</span>${RL[r]}</span>`;
+const SI={none:'<circle cx="12" cy="12" r="8"/>',investigating:'<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',reproduced:'<circle cx="12" cy="12" r="8"/><path d="m8.5 12 2.5 2.5 4.5-5"/>',reported:'<path d="M4 12 20 4l-4 16-4-7z"/>',fixed:'<path d="m5 12 4.5 4.5L19 7"/>',notbug:'<path d="M6 6l12 12M18 6 6 18"/>'};
+const sicon=s=>`<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SI[s]}</svg>`;
+function item(e){
+  const f=(l,v)=>v?`<div><h4>${l}</h4><p>${esc(v)}</p></div>`:'';
+  return `<details class="item" id="e-${esc(e.id)}"><summary>${gauge(e.risk)}<div><div class="t">${esc(e.title)}</div><div class="sym">${esc(e.symbol||'')}${e.symbol?' in ':''}${esc(e.system)}</div></div>`+
+  `<div class="meta"><span class="tag${e.kind==='bug'?' bug':''}">${KL[e.kind]}</span><span class="tag">${sicon(e.status)}${SL[e.status]}</span></div></summary>`+
+  `<div class="body">${f('Why it looks wrong',e.why)}`+
+  ((e.evidence||[]).length?`<div><h4>Evidence</h4><ul>${e.evidence.map(v=>`<li class="cite">${esc(v)}</li>`).join('')}</ul></div>`:'')+
+  f('How to check',e.how_to_check)+f('Recent change',e.recent_change)+f('Bug tracker',e.mojira)+
+  `<div class="facts"><span>Confidence <b>${RL[e.confidence]||esc(e.confidence)}</b></span><span>Added <b>${esc(fmtDate(e.added))}</b></span><span>Source <b>${esc(e.source)}</b></span><span>File <b class="cite">${esc(e.file)}</b></span></div></div></details>`;
+}
+function renderList(){
+  const rows=E.filter(e=>match(e)).sort(sorters[st.sort]);
+  $('count').textContent=rows.length===E.length?`All ${E.length} entries`:`${rows.length} of ${E.length} entries match`;
+  if(!rows.length){$('list').innerHTML='<div class="empty"><p>No entries match these filters.</p><button class="btn" type="button" id="reset2">Clear filters</button></div>';$('reset2').onclick=reset;return}
+  const show=rows.slice(0,st.shown);
+  $('list').innerHTML=show.map(item).join('')+(rows.length>show.length?`<div class="more"><button class="btn" type="button" id="more">Show ${Math.min(40,rows.length-show.length)} more of ${rows.length-show.length}</button></div>`:'');
+  const m=$('more');if(m)m.onclick=()=>{st.shown+=40;renderList();toast(`Showing ${Math.min(st.shown,rows.length)} of ${rows.length}`)};
+}
+
+function render(){
+  syncSeg($('frisk'),st.risk);syncSeg($('fkind'),st.kind);
+  $('fsys').value=st.system;$('fstat').value=st.status;
+  $('reset').disabled=!(st.q||st.system||st.risk||st.kind||st.status);
+  renderCharts();renderList();
+}
+function renderCharts(){
+  chart('c-system','system','By system','Entries per game system, split by risk',bySys.map(d=>d[0]),s=>s,true);
+  chart('c-risk','risk','By risk','How likely players are to hit it',RISKS,r=>RL[r]);
+  chart('c-kind','kind','By kind','Bugs show the gap in code; audits need a check',KINDS,k=>KL[k]);
+  chart('c-status','status','By status','Where each entry is in review',STATS,s=>SL[s]);
+}
+function reset(){Object.assign(st,{q:'',system:'',risk:'',kind:'',status:'',shown:40});$('q').value='';render();toast('All filters cleared')}
+
+let qt;$('q').addEventListener('input',ev=>{clearTimeout(qt);qt=setTimeout(()=>set('q',ev.target.value.trim()),120)});
+$('fsys').addEventListener('change',ev=>set('system',ev.target.value,true));
+$('fstat').addEventListener('change',ev=>set('status',ev.target.value,true));
+$('sort').addEventListener('change',ev=>{st.sort=ev.target.value;renderList();toast(ev.target.selectedOptions[0].textContent)});
+$('reset').addEventListener('click',reset);
+addEventListener('resize',()=>{syncSeg($('frisk'),st.risk);syncSeg($('fkind'),st.kind)});
+addEventListener('claude:export',ev=>ev.detail.setRows('#list',E.filter(e=>match(e)).sort(sorters[st.sort]).map(e=>({
+  Title:e.title,System:e.system,Risk:RL[e.risk],Kind:KL[e.kind],Status:SL[e.status],Confidence:e.confidence,Symbol:e.symbol||'',
+  Why:e.why||'',Evidence:(e.evidence||[]).join('; '),'How to check':e.how_to_check||'',File:e.file}))));
+render();
+if(location.hash.startsWith('#e-')){const d=document.getElementById(location.hash.slice(1));if(d){d.open=true;d.scrollIntoView()}}
+}
+</script>
+</body>
+</html>
