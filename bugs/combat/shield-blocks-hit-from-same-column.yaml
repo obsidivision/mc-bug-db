@@ -1,0 +1,32 @@
+id: shield-blocks-hit-from-same-column
+title: A shield blocks any hit whose source is exactly above or below the defender
+system: Combat & damage
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: LivingEntity.applyItemBlocking
+location: world/entity/LivingEntity.java:1333-1342
+why: Blocking compares the defender's horizontal facing with the horizontal direction to the damage source. When
+  the source is in the defender's own vertical column, that direction has zero length and normalising it gives a
+  zero vector, so the angle comes out at exactly 90 degrees. The shield's reduction only refuses angles strictly
+  greater than its 90 degree limit, so the hit counts as in front and is blocked whichever way the defender faces.
+  A source with no position at all is treated as behind (180 degrees), so the zero-vector case is the odd one out.
+  The window is tiny (under 0.00001 blocks horizontally), so it mostly matters for sources placed by commands or
+  riders.
+evidence:
+- 'Horizontal direction normalised, then acos of the dot product: world/entity/LivingEntity.java:1336-1339'
+- 'No source position counts as 180 degrees: world/entity/LivingEntity.java:1340-1341'
+- 'Zero-length vectors normalise to ZERO: world/phys/Vec3.java:87-90'
+- 'Only angles strictly above the limit are rejected: world/item/component/BlocksAttacks.java:168-170'
+- 'Shield limit is 90 degrees: world/item/Items.java:2502'
+recent_change: BlocksAttacks is the data-driven blocking component.
+mojira: Not checked yet.
+how_to_check: Have a player block with a shield facing north, then summon primed TNT at exactly their x and z a
+  few blocks up (e.g. /summon tnt ~ ~3 ~ run as the player). The blast is predicted to be fully blocked; moving
+  the TNT 0.1 blocks sideways behind them should not be blocked.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- shield
+- blocking
