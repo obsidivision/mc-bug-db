@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Minecraft 26.4.1 bug database</title>
-<meta name="claude:search" content="A tracker for a database of likely bugs and audit areas in Minecraft Java 26.4.1. Bar charts count entries by game system, risk, kind and review status, and a network web shows how entries connect through shared code, with call paths, shared classes and inferred links. You filter and search the list, open entries for their file and line citations, and the owner sets statuses and keeps notes. It resembles a bug triage board with a dependency graph.">
+<meta name="claude:search" content="A tracker for a database of likely bugs and audit areas in Minecraft Java 26.4.1. Bar charts count entries by game system, risk, kind and review status, and a network web shows how entries connect through shared code, with call paths, shared classes and inferred links. A radar plots every entry by system and risk with a sweeping scan line, next to a live activity feed of status changes. You filter and search the list, open entries for their file and line citations, and the owner sets statuses and keeps notes. It resembles a bug triage board with a dependency graph.">
 <style>
 :root{color-scheme:light dark;
 --page:light-dark(#f7f7f5,#111110);--surf:light-dark(#ffffff,#1c1c1a);--surf2:light-dark(#f1f1ee,#252523);--wash:light-dark(#e9e9e5,#2e2e2b);
@@ -192,6 +192,54 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
 .livebar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 @media (max-width:900px){.webbox{grid-template-columns:minmax(0,1fr)}.insp{border-left:0;border-top:1px solid var(--div);max-height:none}}
 @media (max-width:600px){.live{grid-template-columns:minmax(0,1fr)}.graph{min-height:0}.webctl{width:100%}}
+/* live radar and activity feed */
+.livepanel{margin-top:32px;background:var(--surf);border:1px solid var(--edge);border-radius:16px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);overflow:hidden}
+.radarbox{padding:20px;border-right:1px solid var(--div);display:flex;flex-direction:column;gap:12px}
+.radarbox svg{display:block;width:100%;height:auto;max-width:400px;margin:0 auto;overflow:visible}
+.rd-ring{fill:none;stroke:var(--grid);stroke-width:1}
+.rd-spoke{stroke:var(--grid);stroke-width:1}
+.rd-ringlab{font-size:11px;fill:var(--mut)}
+.rd-sys{font-size:11px;fill:var(--sec);font-weight:600}
+.rd-sweep{transform-origin:0 0;animation:rdspin 6s linear infinite}
+.rd-sweep path{fill:url(#rdg)}
+.rd-sweep line{stroke:var(--a5);stroke-width:1.5;stroke-linecap:round;opacity:.8}
+@keyframes rdspin{to{transform:rotate(360deg)}}
+.blip{cursor:pointer}
+.blip circle.b{stroke:var(--surf);stroke-width:1.5;animation:blip 6s linear infinite;animation-delay:var(--d)}
+.blip circle.r{fill:none;stroke:currentColor;stroke-width:1.5;opacity:0;transform-box:fill-box;transform-origin:center;animation:ping 6s linear infinite;animation-delay:var(--d)}
+.blip:hover circle.b,.blip:focus-visible circle.b{stroke:var(--h);stroke-width:2}
+.blip.fresh circle.r{animation:fresh 1.6s var(--ease) 3}
+@keyframes blip{0%{opacity:1}40%{opacity:.6}100%{opacity:.6}}
+.blip.off{opacity:.15}
+@keyframes ping{0%{opacity:.9;transform:scale(1)}12%{opacity:0;transform:scale(3.2)}100%{opacity:0;transform:scale(3.2)}}
+@keyframes fresh{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(4)}}
+.rdlegend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:12px;color:var(--sec)}
+.rdlegend span{display:inline-flex;align-items:center;gap:6px}
+.feedbox{padding:24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.livehead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.livestate{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--h);height:28px;padding:0 12px 0 10px;border-radius:999px;background:var(--wash)}
+.livestate i{width:8px;height:8px;border-radius:50%;background:var(--mut);position:relative}
+.livestate.on i{background:var(--st-fixed)}
+.livestate.on i::after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--st-fixed);animation:pulse 2s var(--ease) infinite}
+@keyframes pulse{0%{transform:scale(1);opacity:.6}100%{transform:scale(2.8);opacity:0}}
+.livestats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.livestats b{display:block;font-size:22px;font-weight:700;color:var(--h);letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
+.livestats span{font-size:13px;color:var(--sec)}
+.feed{list-style:none;margin:0;padding:0;display:grid;border-top:1px solid var(--div)}
+.feed li{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 0;border-bottom:1px solid var(--div);font-size:14px}
+.feed li:last-child{border-bottom:0}
+.feed li.new{animation:feedin .5s var(--ease)}
+@keyframes feedin{from{background:var(--surf2);transform:translateY(-4px);opacity:0}to{background:transparent;transform:none;opacity:1}}
+.feed .ic{width:20px;height:20px;border-radius:6px;background:var(--wash);display:grid;place-items:center;color:var(--sec);margin-top:1px}
+.feed .ic svg{display:block}
+.feed button{font:inherit;background:none;border:0;padding:0;color:var(--h);font-weight:600;cursor:pointer;text-align:left}
+.feed button:hover{color:var(--a6)}
+.feed time{font-size:12px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.feed p{color:var(--ink)}
+.feednote{font-size:12px;color:var(--mut)}
+@media (max-width:900px){.livepanel{grid-template-columns:minmax(0,1fr)}.radarbox{border-right:0;border-bottom:1px solid var(--div)}}
+@media (max-width:600px){.livestats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.livestats b{font-size:18px}.feedbox{padding:16px}}
+@media (prefers-reduced-motion:reduce){.rd-sweep,.blip circle.b,.blip circle.r,.livestate.on i::after,.feed li.new{animation:none!important}.blip circle.b{opacity:1}}
 </style>
 </head>
 <body>
@@ -203,6 +251,21 @@ footer{margin-top:48px;color:var(--sec);font-size:13px;display:grid;gap:8px;max-
   </div>
   <div class="figs" id="figs"></div>
 </header>
+
+<section class="livepanel" aria-label="Live view">
+  <div class="radarbox">
+    <svg id="radar" viewBox="-232 -176 464 352" role="group" aria-label="Radar of every entry: direction is the game system, distance from the centre is risk, colour is status"></svg>
+    <div class="rdlegend" id="rdlegend"></div>
+  </div>
+  <div class="feedbox">
+    <div class="livehead">
+      <div><h2>What's moving</h2><p class="feednote" id="livesub" style="margin-top:4px"></p></div>
+      <span class="livestate" id="livestate"><i></i><span id="livetxt">Snapshot</span></span>
+    </div>
+    <div class="livestats" id="livestats"></div>
+    <ul class="feed" id="feed" aria-live="polite"></ul>
+  </div>
+</section>
 
 <div class="filters" role="search">
   <label class="search"><span class="sr">Search entries</span>
@@ -481,7 +544,7 @@ function render(){
   syncSeg($('frisk'),st.risk);syncSeg($('fkind'),st.kind);
   $('fsys').value=st.system;$('fstat').value=st.status;
   $('reset').disabled=!(st.q||st.system||st.risk||st.kind||st.status);
-  renderCharts();renderList();renderWeb();refreshCount();
+  renderCharts();renderList();renderWeb();refreshCount();if($('radar').firstChild)recolorRadar();
 }
 function renderCharts(){
   chart('c-system','system','By system','Entries per game system, split by risk',bySys.map(d=>d[0]),s=>s,true);
@@ -659,7 +722,7 @@ function liveHTML(e){
 }
 $('list').addEventListener('click',ev=>{const b=ev.target.closest('[data-web]');if(b){ev.preventDefault();selectNode(b.dataset.web,true)}});
 $('list').addEventListener('change',ev=>{const s=ev.target.closest('select[data-st]');if(!s)return;const id=s.dataset.st;
-  applyStatus(id,s.value);saveStatus(id);renderCharts();renderWeb();refreshCount();toast(`Marked as ${SL[s.value].toLowerCase()}`)});
+  applyStatus(id,s.value);saveStatus(id);renderCharts();renderWeb();refreshCount();recolorRadar();{const t=Date.now();RD.lastAt[id]=t;RD.events=RD.events.filter(x=>x.id!==id||x.kind!=='status');RD.events.push({kind:'status',id,status:s.value,t,key:id+'@'+t});drawFeed(id+'@'+t);flashBlip(id)}toast(`Marked as ${SL[s.value].toLowerCase()}`)});
 const nt={};
 $('list').addEventListener('input',ev=>{const t=ev.target.closest('textarea[data-note]');if(!t)return;const id=t.dataset.note;live.drafts[id]=t.value;snap();clearTimeout(nt[id]);nt[id]=setTimeout(()=>commitNote(id),800)});
 $('list').addEventListener('focusout',ev=>{const t=ev.target.closest&&ev.target.closest('textarea[data-note]');if(t&&t.dataset.note in live.drafts){clearTimeout(nt[t.dataset.note]);commitNote(t.dataset.note)}});
@@ -675,7 +738,7 @@ $('chgcopy').addEventListener('click',()=>{const y=changedList().map(e=>`# ${e.f
 async function connectLive(){
   let db=null;try{db=await window.claude?.use?.('db')}catch{db=null}
   if(!db)return;live.db=db;
-  db.collection('status').onSnapshot(snap=>{snap.docs.forEach(d=>{const v=d.data();applyStatus(v.id||d.id,v.status)});rerenderKeepingFocus()},()=>{});
+  let firstSnap=true;db.collection('status').onSnapshot(snap=>{snap.docs.forEach(d=>{const v=d.data();applyStatus(v.id||d.id,v.status)});rerenderKeepingFocus();onStatusSnap(snap.docs,firstSnap);if(firstSnap)setLive(true);firstSnap=false},()=>{});
   db.collection('notes').onSnapshot(snap=>{const first=!live.canEdit;live.canEdit=true;snap.docs.forEach(d=>{const v=d.data();const id=v.id||d.id;if(typeof v.notes==='string')live.notes[id]=v.notes});
     if(first){rerenderKeepingFocus();$('livenote').textContent='Status changes and notes save to your account. Viewers see your statuses; only you see notes.'}
     else E.forEach(e=>{const t=document.getElementById('note-'+e.id);if(t&&document.activeElement!==t&&!(e.id in live.drafts))t.value=live.notes[e.id]??''});
@@ -684,7 +747,76 @@ async function connectLive(){
 function rerenderKeepingFocus(){const a=document.activeElement;if(a&&a.matches&&a.matches('textarea[data-note],select[data-st]')){renderCharts();renderWeb();return}render()}
 const hot=window.claude?.hot;
 function snap(){hot?.snapshot?.(()=>({sel:W.sel,drafts:live.drafts}))}
-function boot(d){if(d?.sel&&d.sel in NI)W.sel=d.sel;Object.assign(live.drafts,d?.drafts||{});render();connectLive()}
+function boot(d){if(d?.sel&&d.sel in NI)W.sel=d.sel;Object.assign(live.drafts,d?.drafts||{});drawRadar();setLive(false);drawFeed();render();connectLive()}
+// ---- live radar and activity feed: every blip is an entry, every feed line is a real event ----
+const RD={events:[],lastAt:{},period:6};
+const hashf=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return ((h>>>0)%10000)/10000};
+const SHORT={'Cross-dimension':'Cross-dimension','Chunks & world':'Chunks','Blocks & redstone':'Blocks','Items & trading':'Items','Entities':'Entities','Player & inventory':'Player','Network':'Network'};
+const RBAND={high:[28,62],medium:[72,108],low:[118,146]};
+function blipPos(e){
+  const i=SYSO.indexOf(e.system),n=SYSO.length,span=360/n;
+  const ang=-90+i*span+span*.12+hashf(e.id)*span*.76;
+  const [r0,r1]=RBAND[e.risk]||RBAND.low;const rad=r0+hashf(e.id+'r')*(r1-r0);
+  const a=ang*Math.PI/180;return {x:Math.cos(a)*rad,y:Math.sin(a)*rad,ang:(ang+90+360)%360};
+}
+function drawRadar(){
+  const n=SYSO.length,span=360/n;let o='<defs><linearGradient id="rdg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="var(--a5)" stop-opacity="0"/><stop offset="1" stop-color="var(--a5)" stop-opacity=".22"/></linearGradient></defs>';
+  [62,108,146].forEach((r,i)=>{o+=`<circle class="rd-ring" r="${r}"/>`;o+=`<text class="rd-ringlab" x="4" y="${-r+12}">${['High','Medium','Low'][i]}</text>`});
+  SYSO.forEach((s,i)=>{const a=(-90+i*span)*Math.PI/180;o+=`<line class="rd-spoke" x1="0" y1="0" x2="${(Math.cos(a)*146).toFixed(1)}" y2="${(Math.sin(a)*146).toFixed(1)}"/>`;
+    const m=(-90+(i+.5)*span)*Math.PI/180,lx=Math.cos(m)*160,ly=Math.sin(m)*160;
+    o+=`<text class="rd-sys" x="${lx.toFixed(1)}" y="${(ly+4).toFixed(1)}" text-anchor="${Math.abs(lx)<20?'middle':lx>0?'start':'end'}">${esc(SHORT[s]||s)}</text>`});
+  // sweep: a 40 degree wedge trailing the leading edge, which starts pointing up and turns clockwise
+  const w=40*Math.PI/180;
+  o+=`<g class="rd-sweep"><path d="M0 0 L${(Math.cos(-Math.PI/2-w)*146).toFixed(1)} ${(Math.sin(-Math.PI/2-w)*146).toFixed(1)} A146 146 0 0 1 0 -146 Z"/><line x1="0" y1="0" x2="0" y2="-146"/></g>`;
+  E.forEach(e=>{const p=blipPos(e),d=-(RD.period*(1-p.ang/360))%RD.period;
+    o+=`<g class="blip" data-id="${esc(e.id)}" tabindex="0" role="button" aria-label="${esc(e.title)}, ${RL[e.risk]} risk, ${SL[e.status]}" style="--d:${d.toFixed(2)}s;color:${SCOLOR(e.status)}"><circle class="r" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${e.kind==='bug'?4:3}"/><circle class="b" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${e.kind==='bug'?4:3}" fill="${SCOLOR(e.status)}"/></g>`});
+  $('radar').innerHTML=o;
+  const used=STATS.filter(s=>E.some(e=>e.status===s));
+  $('rdlegend').innerHTML=used.map(s=>`<span><span class="dotk" style="background:${SCOLOR(s)}"></span>${SL[s]}</span>`).join('')+'<span>Larger dot: bug</span>';
+}
+function recolorRadar(){E.forEach(e=>{const gg=document.querySelector(`#radar .blip[data-id="${CSS.escape(e.id)}"]`);if(gg)gg.classList.toggle('off',!match(e));});E.forEach(e=>{const g=document.querySelector(`#radar .blip[data-id="${CSS.escape(e.id)}"]`);if(!g)return;g.style.color=SCOLOR(e.status);g.querySelector('circle.b').setAttribute('fill',SCOLOR(e.status));g.setAttribute('aria-label',`${e.title}, ${RL[e.risk]} risk, ${SL[e.status]}`)})}
+function flashBlip(id){const g=document.querySelector(`#radar .blip[data-id="${CSS.escape(id)}"]`);if(!g)return;g.classList.remove('fresh');void g.getBBox;requestAnimationFrame(()=>g.classList.add('fresh'))}
+const ago=t=>{const s=Math.max(0,(Date.now()-t)/1000);if(s<45)return 'just now';const m=s/60;if(m<60)return `${Math.round(m)} min ago`;const h=m/60;if(h<24)return `${Math.round(h)} h ago`;return new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short'})};
+const srcName=s=>s==='tracker-v1'?'the first tracker':`${s.replace(/-\d{4}-\d{2}-\d{2}$/,'')}`;
+const ICON={status:'<path d="M5 12.5l4 4L19 7"/>',add:'<path d="M12 5v14M5 12h14"/>',flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>'};
+const icon=k=>`<span class="ic"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg></span>`;
+function baseEvents(){
+  const groups={};E.forEach(e=>{const k=e.source+'|'+e.added;(groups[k]=groups[k]||[]).push(e)});
+  const out=Object.values(groups).map(g=>({kind:'add',t:new Date(g[0].added+'T00:00:00').getTime(),dateOnly:true,n:g.length,src:g[0].source,bugs:g.filter(e=>e.kind==='bug').length}));
+  E.filter(e=>['reproduced','reported','fixed'].includes(e.yamlStatus)).forEach(e=>out.push({kind:'flag',t:new Date(e.added+'T00:00:00').getTime(),dateOnly:true,id:e.id,status:e.yamlStatus}));
+  return out;
+}
+function feedItem(ev,isNew){
+  const e=ev.id&&E.find(x=>x.id===ev.id);
+  const when=ev.dateOnly?new Date(ev.t).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):ago(ev.t);
+  const body=ev.kind==='status'?`<p><button type="button" data-blip="${esc(ev.id)}">${esc(e?e.title:ev.id)}</button> marked ${esc(SL[ev.status]||ev.status)}</p>`
+    :ev.kind==='flag'?`<p><button type="button" data-blip="${esc(ev.id)}">${esc(e?e.title:ev.id)}</button> is ${esc((SL[ev.status]||ev.status).toLowerCase())} in the database</p>`
+    :`<p>${ev.n} ${ev.n===1?'entry':'entries'} added from ${esc(srcName(ev.src))}, ${ev.bugs} of them bugs</p>`;
+  return `<li class="${isNew?'new':''}">${icon(ev.kind)}${body}<time datetime="${new Date(ev.t).toISOString()}">${esc(when)}</time></li>`;
+}
+function drawFeed(newKey){
+  const evs=[...RD.events,...baseEvents()].sort((a,b)=>(a.dateOnly?1:0)-(b.dateOnly?1:0)||b.t-a.t).slice(0,6);
+  $('feed').innerHTML=evs.map(ev=>feedItem(ev,newKey&&ev.key===newKey)).join('');
+  const reviewed=E.filter(e=>e.status!=='none').length,high=E.filter(e=>e.risk==='high'&&!['fixed','notbug'].includes(e.status)).length;
+  const last=Math.max(...RD.events.map(e=>e.t),0);
+  $('livestats').innerHTML=[[`${reviewed} of ${E.length}`,'reviewed'],[high,'high risk open'],[last?ago(last):new Date(Math.max(...E.map(e=>new Date(e.added+'T00:00:00').getTime()))).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),last?'last status change':'last entry added']]
+    .map(([v,l])=>`<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+}
+function setLive(on){const el=$('livestate');el.classList.toggle('on',on);$('livetxt').textContent=on?'Live':'Snapshot';
+  $('livesub').textContent=on?'Status changes show up here and on the radar as they happen.':`A snapshot of the database: ${E.length} entries for Minecraft ${DB.game_version}.`}
+function onStatusSnap(docs,first){
+  let newest=null;
+  docs.forEach(d=>{const v=d.data();const id=v.id||d.id;const t=Date.parse(v.at)||0;if(!t||RD.lastAt[id]>=t)return;RD.lastAt[id]=t;
+    const ev={kind:'status',id,status:v.status,t,key:id+'@'+t};RD.events=RD.events.filter(x=>x.id!==id||x.kind!=='status');RD.events.push(ev);
+    if(!first&&(!newest||t>newest.t))newest=ev});
+  recolorRadar();drawFeed(newest&&newest.key);if(newest)flashBlip(newest.id);
+}
+$('radar').addEventListener('click',ev=>{const g=ev.target.closest('.blip');if(g)selectNode(g.dataset.id,true)});
+$('radar').addEventListener('keydown',ev=>{const g=ev.target.closest('.blip');if(g&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();selectNode(g.dataset.id,true)}});
+$('radar').addEventListener('pointerover',ev=>{const g=ev.target.closest('.blip');if(!g){hideTip();return}const e=E.find(x=>x.id===g.dataset.id);tip.replaceChildren();const b=document.createElement('b');b.textContent=e.title;const s=document.createElement('span');s.textContent=`${e.system}, ${RL[e.risk]} risk, ${SL[e.status]}`;tip.append(b,s);tip.style.opacity=1;const r=ev.target.getBoundingClientRect(),tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(innerWidth-tw-8,Math.max(8,r.left+r.width/2-tw/2))+'px';tip.style.top=Math.max(8,r.top-th-10)+'px'});
+$('radar').addEventListener('pointerleave',hideTip);
+$('feed').addEventListener('click',ev=>{const b=ev.target.closest('[data-blip]');if(b){flashBlip(b.dataset.blip);selectNode(b.dataset.blip,true)}});
+setInterval(()=>{if(!document.hidden)drawFeed()},30000);
 hot?.ready?hot.ready(boot):boot(hot?.data??{});
 if(location.hash.startsWith('#e-')){const d=document.getElementById(location.hash.slice(1));if(d){d.open=true;d.scrollIntoView()}}
 }
