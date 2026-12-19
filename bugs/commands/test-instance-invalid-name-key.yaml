@@ -1,0 +1,27 @@
+id: test-instance-invalid-name-key
+title: Test instance blocks with no test show a raw translation key
+system: Commands & data
+kind: bug
+risk: low
+confidence: high
+status: none
+symbol: TestInstanceBlockEntity.getTestName
+location: world/level/block/entity/TestInstanceBlockEntity.java:55
+why: When a test instance block has no test set, its name falls back to the translation key test_instance_block.invalid_test.
+  en_us.json has no such key (and deprecated.json does not rename one to it); it defines test_instance_block.invalid
+  as "[invalid]", which no code uses. The fallback therefore shows as the raw key, including in the error the test
+  command gives for a block with no test.
+evidence:
+- 'Fallback key: world/level/block/entity/TestInstanceBlockEntity.java:55, used at 107-108'
+- 'Shown in the missing-test error: gametest/framework/TestCommand.java:565'
+- 'Also used in reset feedback: world/level/block/entity/TestInstanceBlockEntity.java:221'
+- 'Only the shorter key exists: jar_res/assets/minecraft/lang/en_us.json:8647'
+- Found by tools/scans/missing_lang_keys.py
+recent_change: Not checked.
+mojira: Not checked yet.
+how_to_check: Place a test instance block, leave its test empty, and run a test on it with the test command. The
+  error should name the test as test_instance_block.invalid_test instead of "[invalid]".
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- translation
