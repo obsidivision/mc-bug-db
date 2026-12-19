@@ -1,0 +1,27 @@
+id: tag-list-empty-zero-entities
+title: /tag list on an entity with no tags says "no tags on the 0 entities"
+system: Commands & data
+kind: bug
+risk: low
+confidence: high
+status: none
+symbol: TagCommand.listTags
+location: server/commands/TagCommand.java:102-119
+why: listTags records each target with its number of tags and sends the "no tags" feedback in the tracker's default
+  mode, which only counts targets with a non-zero value. When no target has tags, every value is 0, so the count
+  is 0 and the message for one entity ("X has no tags") is never used; the multiple-entity message is shown with
+  0, even when the selector matched exactly one entity.
+evidence:
+- 'Tracks the tag count per entity: server/commands/TagCommand.java:109'
+- 'Empty case sends RESPONSE_NO_TAGS in the default mode: server/commands/TagCommand.java:112-113'
+- 'RESPONSE_NO_TAGS single and multiple messages, no zero handler: server/commands/TagCommand.java:25-28'
+- 'Default mode is NON_ZERO: server/commands/CommandResponseTracker.java:106'
+recent_change: CommandResponseTracker is a shared feedback helper used across the command classes.
+mojira: Not checked yet.
+how_to_check: On a player with no tags, run /tag @s list. Expected "<name> has no tags"; the code predicts "There
+  are no tags on the 0 entities".
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- feedback
+- command-response-tracker

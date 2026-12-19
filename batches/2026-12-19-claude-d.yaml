@@ -1,0 +1,77 @@
+- id: scoreboard-set-zero-feedback
+  title: Setting a score to 0 reports "for 0 entities" instead of the target
+  sys: Commands & data
+  kind: bug
+  risk: low
+  conf: high
+  loc: ScoreboardCommand.setScore
+  at: server/commands/ScoreboardCommand.java:628-637
+  why: >-
+    setScore records each target in the shared response tracker with the new score as its value, then sends feedback
+    in the tracker's default mode, which only counts targets whose value is not zero. When the new value is 0, no
+    target is counted, so the single-target message is never chosen and the multiple-target message is shown with a
+    count of 0. The score itself is set correctly. The add, remove and operation subcommands pass the "any" mode
+    explicitly and are not affected.
+  ev:
+    - "ScoreboardCommand.setScore tracks the value and uses the default mode: server/commands/ScoreboardCommand.java:634-637"
+    - "addScore, removeScore and performOperation pass ElementType.ANY: server/commands/ScoreboardCommand.java:582, 682, 695"
+    - "RESPONSE_SCORE_SET has no zero handler: server/commands/ScoreboardCommand.java:92-98"
+    - "Default mode is NON_ZERO: server/commands/CommandResponseTracker.java:221"
+    - "Count chooses single vs multiple message: server/commands/CommandResponseTracker.java:189-198"
+  change: CommandResponseTracker is a shared feedback helper used across the command classes.
+  mojira: Not checked yet.
+  next: >-
+    Run /scoreboard players set <your name> <objective> 0. Expected "Set <objective> for <name> to 0"; the code
+    predicts "Set <objective> for 0 entities to 0". Setting it to 1 should give the normal single-target message.
+  tags: [feedback, command-response-tracker]
+
+- id: tag-list-empty-zero-entities
+  title: "/tag list on an entity with no tags says \"no tags on the 0 entities\""
+  sys: Commands & data
+  kind: bug
+  risk: low
+  conf: high
+  loc: TagCommand.listTags
+  at: server/commands/TagCommand.java:102-119
+  why: >-
+    listTags records each target with its number of tags and sends the "no tags" feedback in the tracker's default
+    mode, which only counts targets with a non-zero value. When no target has tags, every value is 0, so the count is
+    0 and the message for one entity ("X has no tags") is never used; the multiple-entity message is shown with 0,
+    even when the selector matched exactly one entity.
+  ev:
+    - "Tracks the tag count per entity: server/commands/TagCommand.java:109"
+    - "Empty case sends RESPONSE_NO_TAGS in the default mode: server/commands/TagCommand.java:112-113"
+    - "RESPONSE_NO_TAGS single and multiple messages, no zero handler: server/commands/TagCommand.java:25-28"
+    - "Default mode is NON_ZERO: server/commands/CommandResponseTracker.java:106"
+  change: CommandResponseTracker is a shared feedback helper used across the command classes.
+  mojira: Not checked yet.
+  next: >-
+    On a player with no tags, run /tag @s list. Expected "<name> has no tags"; the code predicts "There are no tags
+    on the 0 entities".
+  tags: [feedback, command-response-tracker]
+
+- id: test-instance-invalid-name-key
+  title: Test instance blocks with no test show a raw translation key
+  sys: Commands & data
+  kind: bug
+  risk: low
+  conf: high
+  loc: TestInstanceBlockEntity.getTestName
+  at: world/level/block/entity/TestInstanceBlockEntity.java:55
+  why: >-
+    When a test instance block has no test set, its name falls back to the translation key
+    test_instance_block.invalid_test. en_us.json has no such key (and deprecated.json does not rename one to it);
+    it defines test_instance_block.invalid as "[invalid]", which no code uses. The fallback therefore shows as the raw
+    key, including in the error the test command gives for a block with no test.
+  ev:
+    - "Fallback key: world/level/block/entity/TestInstanceBlockEntity.java:55, used at 107-108"
+    - "Shown in the missing-test error: gametest/framework/TestCommand.java:565"
+    - "Also used in reset feedback: world/level/block/entity/TestInstanceBlockEntity.java:221"
+    - "Only the shorter key exists: jar_res/assets/minecraft/lang/en_us.json:8647"
+    - "Found by tools/scans/missing_lang_keys.py"
+  change: Not checked.
+  mojira: Not checked yet.
+  next: >-
+    Place a test instance block, leave its test empty, and run a test on it with the test command. The error should
+    name the test as test_instance_block.invalid_test instead of "[invalid]".
+  tags: [translation]

@@ -20,3 +20,9 @@ mc sql "SELECT DISTINCT m.owner||'#'||m.name, m.file||':'||m.line FROM members m
  AND EXISTS(SELECT 1 FROM calls d WHERE d.caller=m.id AND d.name IN ('distanceToSqr','distanceTo','closerThan','position','getX'))
  AND NOT EXISTS(SELECT 1 FROM calls d WHERE d.caller=m.id AND d.name IN ('level','dimension'))"
 ```
+
+## missing_lang_keys.py
+`python3 tools/scans/missing_lang_keys.py ../mc-workbench/versions/26.4.1` lists literal translation keys used in code
+that en_us.json does not define, after applying deprecated.json's renames as the game does. In 26.4.1 it finds the
+test-instance fallback (entry `test-instance-invalid-name-key`) and the warden spawn tracker keys, which belong to a
+dev-only command.
