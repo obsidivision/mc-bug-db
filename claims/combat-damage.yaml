@@ -1,0 +1,9 @@
+agent: claude
+area: 'Damage pipeline: LivingEntity.hurtServer, armor/enchantment reduction, damage
+  types and tags, shields/blocking, mace, spear'
+symbols:
+- LivingEntity.hurtServer
+- CombatRules
+- DamageSources
+claimed: '2026-12-19'
+expires: '2026-12-26'
