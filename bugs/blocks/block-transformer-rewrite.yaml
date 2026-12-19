@@ -1,0 +1,31 @@
+id: block-transformer-rewrite
+title: Stripping, tilling, path-making, scraping and waxing rebuilt as data-driven transformers
+system: Blocks & redstone
+kind: audit
+risk: medium
+confidence: low
+status: none
+symbol: BlockTransformer.transformBlock
+location: core/component/BlockTransformer.java:51-123
+why: One generic routine now replaces the axe, hoe, shovel and honeycomb code. Whether the item is consumed or damaged
+  is decided by stackability rather than by the action, the target state comes from a rule-based provider evaluated
+  with the level random on both client and server, loot (rooted dirt) drops before the block changes, and double
+  copper chests get only a game event and particles on the other half. Rewrites like this tend to lose edge cases
+  the old hand-written code had.
+evidence:
+- 'Consume vs damage chosen by isStackable: core/component/BlockTransformer.java:88-96'
+- 'Target state from provider with level random: core/component/BlockTransformer.java:62-64'
+- 'Loot before setBlock: core/component/BlockTransformer.java:72-99'
+- 'Copper chest other half: core/component/BlockTransformer.java:109-115'
+- 'Shield in offhand blocks the action: core/component/BlockTransformer.java:125-130'
+- 'Dispenser path for honeycomb: core/dispenser/TransformBlockDispenseBehavior.java:24-31'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: 'Compare every axe, hoe, shovel and honeycomb interaction with 1.21.11: double copper chests (both
+  halves), waxed copper golem statues, rooted dirt, tilling under a carpet or with a block above, and dispensers
+  with honeycomb.'
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- data-driven
+- block-transformer

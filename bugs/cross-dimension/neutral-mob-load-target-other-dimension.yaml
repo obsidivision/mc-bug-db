@@ -1,0 +1,26 @@
+id: neutral-mob-load-target-other-dimension
+title: Neutral mobs restore their anger target from another dimension when loaded
+system: Cross-dimension
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: NeutralMob.readPersistentAngerSaveData
+location: world/entity/NeutralMob.java:39-56
+why: On load, the saved angry_at reference is resolved with getLivingEntity, which searches every dimension, and
+  the result is passed straight to setTarget. A zombified piglin, wolf, enderman or bee that is loaded while the
+  player it is angry at is in another dimension starts with that player as its live target. Goal-based targeting
+  then keeps it because the follow-distance check compares coordinates only (see goal-targets).
+evidence:
+- 'Target set from an any-dimension lookup: world/entity/NeutralMob.java:52-55'
+- 'getLivingEntity resolves in any dimension: world/entity/EntityReference.java:78'
+- 'Follow distance compares coordinates only: world/entity/ai/goal/target/TargetGoal.java:57-60'
+recent_change: Not compared with older versions yet.
+mojira: Not checked yet.
+how_to_check: Anger zombified piglins near the Nether origin, go through a portal to similar overworld coordinates,
+  let the piglins' chunk unload and reload (log out and in), and inspect their target with debug tools.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- cross-dimension
+- neutral-mob

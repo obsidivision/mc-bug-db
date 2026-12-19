@@ -6,6 +6,7 @@ They print candidates, not bugs: read each hit with `mc def` / `mc show` before 
 | script | looks for |
 |---|---|
 | `use_after_consume.py SRC` | an item stack read (`getItem()`, `.is(`, stats, criteria) within a few lines after it was consumed, shrunk or broken; an emptied stack reads as air |
+| `trigger_after_consume.py SRC` | an advancement trigger fed a stack that was consumed earlier in the same method |
 | `savekeys.py SRC` | save keys written in `addAdditionalSaveData`/`saveAdditional` but never read back, or read but never written (state lost on reload) |
 
 Run with `python3 -I tools/scans/<script> <mc-workbench>/versions/26.4.1/src/net/minecraft`.

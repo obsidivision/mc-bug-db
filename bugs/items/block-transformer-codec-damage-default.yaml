@@ -1,0 +1,26 @@
+id: block-transformer-codec-damage-default
+title: Block transformers default to no tool damage in data, but to 1 in code
+system: Items & trading
+kind: bug
+risk: low
+confidence: high
+status: none
+symbol: BlockTransformer.BlockTransformData.CODEC
+location: core/component/BlockTransformer.java:145-165
+why: 'Axe, hoe, shovel and honeycomb actions are now data-driven block transformers. The codec gives item_damage_per_use
+  a default of 0, while the builder that generates vanilla data defaults to 1, which is why every vanilla file spells
+  out "item_damage_per_use": 1. A datapack transformer that leaves the field out makes the tool take no durability,
+  which differs from the vanilla behaviour it copies.'
+evidence:
+- 'Codec default 0: core/component/BlockTransformer.java:162'
+- 'Builder default 1: core/component/BlockTransformer.java:212'
+- 'Vanilla data repeats the value: jar_res/data/minecraft/block_transformer/axe.json, hoe.json, shovel.json, honeycomb.json'
+recent_change: New since 1.21.11.
+mojira: Not checked yet.
+how_to_check: Add a datapack transformer for an axe without item_damage_per_use and strip logs in survival; watch
+  durability.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- data-driven
+- block-transformer

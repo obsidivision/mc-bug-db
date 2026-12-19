@@ -1,0 +1,23 @@
+id: punch-packet-skips-checks
+title: The punch packet skips the spectator and loaded checks the attack packet has
+system: Network
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: ServerGamePacketListenerImpl.handlePunch
+location: server/network/ServerGamePacketListenerImpl.java:1777-1784
+why: A punch (attacking air) swings the arm for everyone tracking the player and resets attack strength. Unlike
+  handleAttack, it does not check hasClientLoaded() or isSpectator(), so a spectator or a player still loading in
+  can broadcast swing animations and reset their cooldown. No damage is involved, so the impact is visual.
+evidence:
+- 'No loaded or spectator check: server/network/ServerGamePacketListenerImpl.java:1778-1783'
+- 'Attack packet has both: server/network/ServerGamePacketListenerImpl.java:1884'
+recent_change: New packet since 1.21.11.
+mojira: Not checked yet.
+how_to_check: In spectator mode, left-click air next to another player and see whether they see an arm swing.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- network
+- combat

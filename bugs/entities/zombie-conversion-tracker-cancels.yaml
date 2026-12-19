@@ -1,0 +1,29 @@
+id: zombie-conversion-tracker-cancels
+title: Zombie drowned and frostbite conversions now stop as soon as the zombie leaves water or powder snow
+system: Entities
+kind: audit
+risk: low
+confidence: low
+status: none
+symbol: ConversionTracker.tick
+location: world/entity/ConversionTracker.java:53-72
+why: Drowning and the new freezing conversion share one ConversionTracker. Its tick only counts down while the mob
+  is still afflicted; leaving the water or powder snow clears the converting flag and resets the affliction time,
+  so a zombie that is shaking (converting) is cured by stepping out. Whether that matches 1.21.11 needs checking
+  against the old code. Frostbites drown into plain zombies, which then drown into drowned, so a frostbite in water
+  converts twice.
+evidence:
+- 'Countdown only while afflicted, otherwise reset: world/entity/ConversionTracker.java:53-71'
+- 'Drowning tracker (eye in water, 600 + 300 ticks): world/entity/monster/zombie/Zombie.java:104-117'
+- 'Freezing tracker (powder snow, 140 + 300 ticks): world/entity/monster/zombie/Zombie.java:118-131'
+- 'Frostbite drowns into a zombie: world/entity/monster/zombie/Frostbite.java:130-133'
+recent_change: New since 1.21.11 (shared tracker and frostbite conversion).
+mojira: Not checked yet.
+how_to_check: Let a zombie start shaking underwater, pull it out with a fishing rod, and see whether it still converts;
+  repeat in powder snow. Compare with 1.21.11.
+source: claude-2026-12-19
+added: '2026-12-19'
+tags:
+- zombie
+- conversion
+- frostbite

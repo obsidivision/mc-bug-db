@@ -1,0 +1,120 @@
+# Batch C (2026-12-19): anger on load, zombie conversion tracker, punch packet, data-driven block transformers.
+- id: neutral-mob-load-target-other-dimension
+  sys: Cross-dimension
+  kind: bug
+  risk: low
+  conf: medium
+  title: Neutral mobs restore their anger target from another dimension when loaded
+  loc: NeutralMob.readPersistentAngerSaveData
+  at: world/entity/NeutralMob.java:39-56
+  why: >-
+    On load, the saved angry_at reference is resolved with getLivingEntity, which searches every dimension, and the
+    result is passed straight to setTarget. A zombified piglin, wolf, enderman or bee that is loaded while the player it
+    is angry at is in another dimension starts with that player as its live target. Goal-based targeting then keeps it
+    because the follow-distance check compares coordinates only (see goal-targets).
+  ev:
+    - "Target set from an any-dimension lookup: world/entity/NeutralMob.java:52-55"
+    - "getLivingEntity resolves in any dimension: world/entity/EntityReference.java:78"
+    - "Follow distance compares coordinates only: world/entity/ai/goal/target/TargetGoal.java:57-60"
+  change: Not compared with older versions yet.
+  mojira: Not checked yet.
+  next: >-
+    Anger zombified piglins near the Nether origin, go through a portal to similar overworld coordinates, let the
+    piglins' chunk unload and reload (log out and in), and inspect their target with debug tools.
+  tags: [cross-dimension, neutral-mob]
+
+- id: zombie-conversion-tracker-cancels
+  sys: Entities
+  kind: audit
+  risk: low
+  conf: low
+  title: Zombie drowned and frostbite conversions now stop as soon as the zombie leaves water or powder snow
+  loc: ConversionTracker.tick
+  at: world/entity/ConversionTracker.java:53-72
+  why: >-
+    Drowning and the new freezing conversion share one ConversionTracker. Its tick only counts down while the mob is
+    still afflicted; leaving the water or powder snow clears the converting flag and resets the affliction time, so a
+    zombie that is shaking (converting) is cured by stepping out. Whether that matches 1.21.11 needs checking against
+    the old code. Frostbites drown into plain zombies, which then drown into drowned, so a frostbite in water converts
+    twice.
+  ev:
+    - "Countdown only while afflicted, otherwise reset: world/entity/ConversionTracker.java:53-71"
+    - "Drowning tracker (eye in water, 600 + 300 ticks): world/entity/monster/zombie/Zombie.java:104-117"
+    - "Freezing tracker (powder snow, 140 + 300 ticks): world/entity/monster/zombie/Zombie.java:118-131"
+    - "Frostbite drowns into a zombie: world/entity/monster/zombie/Frostbite.java:130-133"
+  change: New since 1.21.11 (shared tracker and frostbite conversion).
+  mojira: Not checked yet.
+  next: >-
+    Let a zombie start shaking underwater, pull it out with a fishing rod, and see whether it still converts; repeat in
+    powder snow. Compare with 1.21.11.
+  tags: [zombie, conversion, frostbite]
+
+- id: punch-packet-skips-checks
+  sys: Network
+  kind: bug
+  risk: low
+  conf: medium
+  title: The punch packet skips the spectator and loaded checks the attack packet has
+  loc: ServerGamePacketListenerImpl.handlePunch
+  at: server/network/ServerGamePacketListenerImpl.java:1777-1784
+  why: >-
+    A punch (attacking air) swings the arm for everyone tracking the player and resets attack strength. Unlike
+    handleAttack, it does not check hasClientLoaded() or isSpectator(), so a spectator or a player still loading in can
+    broadcast swing animations and reset their cooldown. No damage is involved, so the impact is visual.
+  ev:
+    - "No loaded or spectator check: server/network/ServerGamePacketListenerImpl.java:1778-1783"
+    - "Attack packet has both: server/network/ServerGamePacketListenerImpl.java:1884"
+  change: New packet since 1.21.11.
+  mojira: Not checked yet.
+  next: In spectator mode, left-click air next to another player and see whether they see an arm swing.
+  tags: [network, combat]
+
+- id: block-transformer-codec-damage-default
+  sys: Items & trading
+  kind: bug
+  risk: low
+  conf: high
+  title: Block transformers default to no tool damage in data, but to 1 in code
+  loc: BlockTransformer.BlockTransformData.CODEC
+  at: core/component/BlockTransformer.java:145-165
+  why: >-
+    Axe, hoe, shovel and honeycomb actions are now data-driven block transformers. The codec gives item_damage_per_use a
+    default of 0, while the builder that generates vanilla data defaults to 1, which is why every vanilla file spells out
+    "item_damage_per_use": 1. A datapack transformer that leaves the field out makes the tool take no durability, which
+    differs from the vanilla behaviour it copies.
+  ev:
+    - "Codec default 0: core/component/BlockTransformer.java:162"
+    - "Builder default 1: core/component/BlockTransformer.java:212"
+    - "Vanilla data repeats the value: jar_res/data/minecraft/block_transformer/axe.json, hoe.json, shovel.json, honeycomb.json"
+  change: New since 1.21.11.
+  mojira: Not checked yet.
+  next: Add a datapack transformer for an axe without item_damage_per_use and strip logs in survival; watch durability.
+  tags: [data-driven, block-transformer]
+
+- id: block-transformer-rewrite
+  sys: Blocks & redstone
+  kind: audit
+  risk: medium
+  conf: low
+  title: Stripping, tilling, path-making, scraping and waxing rebuilt as data-driven transformers
+  loc: BlockTransformer.transformBlock
+  at: core/component/BlockTransformer.java:51-123
+  why: >-
+    One generic routine now replaces the axe, hoe, shovel and honeycomb code. Whether the item is consumed or damaged is
+    decided by stackability rather than by the action, the target state comes from a rule-based provider evaluated with
+    the level random on both client and server, loot (rooted dirt) drops before the block changes, and double copper
+    chests get only a game event and particles on the other half. Rewrites like this tend to lose edge cases the old
+    hand-written code had.
+  ev:
+    - "Consume vs damage chosen by isStackable: core/component/BlockTransformer.java:88-96"
+    - "Target state from provider with level random: core/component/BlockTransformer.java:62-64"
+    - "Loot before setBlock: core/component/BlockTransformer.java:72-99"
+    - "Copper chest other half: core/component/BlockTransformer.java:109-115"
+    - "Shield in offhand blocks the action: core/component/BlockTransformer.java:125-130"
+    - "Dispenser path for honeycomb: core/dispenser/TransformBlockDispenseBehavior.java:24-31"
+  change: New since 1.21.11.
+  mojira: Not checked yet.
+  next: >-
+    Compare every axe, hoe, shovel and honeycomb interaction with 1.21.11: double copper chests (both halves), waxed
+    copper golem statues, rooted dirt, tilling under a carpet or with a block above, and dispensers with honeycomb.
+  tags: [data-driven, block-transformer]
