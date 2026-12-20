@@ -1,6 +1,0 @@
-agent: claude
-area: Item accounting in every data-driven dispense behaviour (core/dispenser)
-symbols:
-- DispenseBehavior
-claimed: '2026-12-20'
-expires: '2026-12-23'

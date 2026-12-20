@@ -1,9 +1,0 @@
-agent: claude
-area: Remaining callers of EntityReference/getEntityInAnyDimension that use coordinates
-  or apply effects without a level check
-symbols:
-- EntityReference.getEntity
-- EntityReference.getLivingEntity
-- Level.getEntityInAnyDimension
-claimed: '2026-12-20'
-expires: '2026-12-23'

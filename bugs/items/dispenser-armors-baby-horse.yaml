@@ -1,0 +1,35 @@
+id: dispenser-armors-baby-horse
+title: A dispenser puts horse armor on a tamed baby horse
+system: Items & trading
+kind: bug
+risk: low
+confidence: medium
+status: reproduced
+symbol: AbstractHorse.canDispenserEquipIntoSlot
+location: world/entity/animal/equine/AbstractHorse.java:238-240
+why: The horse dispenser gate allows the BODY and SADDLE slots for any tamed horse. Saddles are also gated by canUseSlot,
+  which refuses babies, but Horse and Llama return true from canUseSlot for every slot, so BODY has no age check.
+  The player path refuses all interaction with a baby horse before it reaches the armor code. A dispenser therefore
+  armors (and for llamas, likely carpets) tamed foals that a player can't.
+evidence:
+- 'Dispenser gate: BODY or SADDLE when tamed: world/entity/animal/equine/AbstractHorse.java:238-240'
+- 'Only SADDLE is age-gated in canUseSlot: world/entity/animal/equine/AbstractHorse.java:227-229'
+- 'Horse and Llama allow every slot: world/entity/animal/equine/Horse.java:228-230, world/entity/animal/equine/Llama.java:303-305'
+- 'Player path returns early for babies: world/entity/animal/equine/AbstractHorse.java:630-632'
+- 'Other mobs gate BODY by age: world/entity/animal/happyghast/HappyGhast.java:271-273, world/entity/animal/nautilus/AbstractNautilus.java:155-157'
+recent_change: Not checked against 1.21.11.
+mojira: Not checked yet.
+how_to_check: Put iron horse armor in a dispenser facing a tamed baby horse and power it. The foal is predicted
+  to wear the armor. Llamas with carpet were not tested.
+source: claude-2026-12-20
+added: '2026-12-20'
+tags:
+- dispenser
+- horse
+- equipment
+automated_test:
+  script: tests/dispenser-armors-baby-horse/run.py
+  command: python3 tests/dispenser-armors-baby-horse/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: The tamed adult control and the tamed baby horse (Age -24000) both ended up wearing the iron horse armor.
