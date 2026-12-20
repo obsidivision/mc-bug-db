@@ -1,0 +1,9 @@
+agent: claude
+area: 'World generation: features, structures, placement modifiers, carvers, density
+  functions, new 26.x worldgen features (speleothems, sulfur)'
+symbols:
+- Feature
+- StructurePiece
+- PlacementModifier
+claimed: '2026-12-20'
+expires: '2026-12-27'
