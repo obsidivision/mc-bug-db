@@ -1,6 +1,6 @@
 {
  "game_version": "26.4.1",
- "count": 68,
+ "count": 69,
  "entries": [
   {
    "id": "pearl-endermite",
@@ -12,16 +12,22 @@
    "status": "reproduced",
    "symbol": "ThrownEnderpearl.onHit",
    "location": "world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:85",
-   "why": "The endermite is placed at the owner's current coordinates but added to the pearl's level. If the player has changed dimension, it appears at their coordinates in the pearl's dimension, often mid-air and far from where the pearl landed.",
+   "why": "The endermite is placed at the owner's current coordinates but added to the pearl's level. If the player has changed dimension, it appears at their coordinates in the pearl's dimension, often mid-air and far from where the pearl landed. Because the player can stand anywhere in the other dimension, this places an endermite at chosen coordinates in the pearl's dimension. If that chunk is not loaded, the entity waits in a hidden section and is merged into the chunk's saved entities on the next save, so it lands even in chunks nobody has loaded or generated. Nothing already saved there is lost.",
    "evidence": [
-    "ThrownEnderpearl.onHit: world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:85"
+    "ThrownEnderpearl.onHit: world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:85",
+    "Endermite placed at the owner and added to the pearl's level: world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:108-112",
+    "Cross-dimension owners are allowed: world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:153-159",
+    "Entity in an unloaded chunk goes into a hidden, non-ticking section: world/level/entity/PersistentEntitySectionManager.java:74-97",
+    "Stored entities are loaded and merged before saving: world/level/entity/PersistentEntitySectionManager.java:178-211, 232-237, 257-281"
    ],
    "recent_change": "Unchanged since 26.4.",
    "mojira": "No cross-dimension report found. MC-268939 covers the same-dimension spawn spot.",
    "how_to_check": "Reproduced on a 26.4.1 test server: 16 of 300 cross-dimension pearls spawned endermites in the overworld at the player's Nether coordinates, none in the Nether.",
    "source": "tracker-v1",
    "added": "2026-12-19",
-   "tags": [],
+   "tags": [
+    "chain"
+   ],
    "rank": 2,
    "file": "bugs/cross-dimension/pearl-endermite.yaml"
   },
@@ -285,21 +291,30 @@
    "system": "Entities",
    "kind": "bug",
    "risk": "medium",
-   "confidence": "medium",
+   "confidence": "high",
    "status": "none",
    "symbol": "ServerPlayer.onExplosionHit",
    "location": "server/level/ServerPlayer.java:1403",
-   "why": "A non-wind explosion only clears the grace time and keeps the stored impact point, so fall damage stays capped at the wind charge's impact height after a TNT hit.",
+   "why": "A non-wind explosion only clears the grace time and keeps the stored impact point, so fall damage stays capped at the wind charge's impact height after a TNT hit. Since \"ignoring fall damage\" now just means that an impact point is stored, any explosion in the same airtime (TNT, a creeper, an explosive sulfur cube) keeps the cap, and a mace smash sets it the same way. A launch of any height that lands at or above that point takes no fall damage. In 1.21.11 a separate flag gated the cap and the TNT hit turned it off, so this is a regression.",
    "evidence": [
     "ServerPlayer.onExplosionHit: server/level/ServerPlayer.java:1403",
-    "LivingEntity.causeFallDamage: world/entity/LivingEntity.java:1824"
+    "LivingEntity.causeFallDamage: world/entity/LivingEntity.java:1824",
+    "Cap is min(fall distance, impact y minus current y): world/entity/LivingEntity.java:1825-1834",
+    "Non-wind explosion only zeroes the grace time, the impact point stays: world/entity/LivingEntity.java:1852-1858",
+    "Ignoring fall damage is just a stored impact point: world/entity/LivingEntity.java:1865-1867",
+    "The explosion point goes to a separate advancement field: server/level/ServerPlayer.java:1406, 905-915",
+    "Mace smash sets the cap too: world/item/MaceItem.java:55",
+    "Cleared only on landing, pearls, chorus fruit and game mode changes: server/network/ServerGamePacketListenerImpl.java:1217-1219"
    ],
-   "recent_change": "Unchanged since 26.4.",
+   "recent_change": "Unchanged since 26.4, but changed since 1.21.11, where a separate ignoreFallDamageFromCurrentImpulse flag gated the cap and a TNT hit set it to false and moved the impact point (1.21.11 Player.java:1416-1419, 2002-2008; ServerPlayer.java:1268-1274).",
    "mojira": "No match found.",
    "how_to_check": "Wind charge up, get launched by TNT higher, fall, and compare damage against a plain TNT launch.",
    "source": "tracker-v1",
    "added": "2026-12-19",
-   "tags": [],
+   "tags": [
+    "regression",
+    "chain"
+   ],
    "rank": 13,
    "file": "bugs/entities/wind-fall.yaml"
   },
@@ -663,6 +678,35 @@
     "block-transformer"
    ],
    "file": "bugs/blocks/block-transformer-rewrite.yaml"
+  },
+  {
+   "id": "dispenser-armor-stand-entity-load",
+   "title": "Dispensed armor stands may let entities build up in one spot (private check)",
+   "system": "Items & trading",
+   "kind": "audit",
+   "risk": "medium",
+   "confidence": "low",
+   "status": "none",
+   "symbol": "PlaceArmorStandDispenseBehavior.execute, ArmorStand.pushEntities",
+   "location": "core/dispenser/PlaceArmorStandDispenseBehavior.java:24-38",
+   "why": "Area for a private server-load check, kept separate from dispenser-armor-stand-inside-blocks because it may affect server performance. The dispenser path places armor stands without the checks the item does, and armor stands are left out of the usual limits on entities sharing a space. Whether that can load a server more than other entity farms is untested. The behaviour is the same in 1.21.11, so it is not new. If confirmed, report it to Mojang privately, not on public Mojira.",
+   "evidence": [
+    "Dispenser spawn: core/dispenser/PlaceArmorStandDispenseBehavior.java:31-35",
+    "Item checks before placing: world/item/ArmorStandItem.java:38-40",
+    "Armor stand push handling: world/entity/decoration/ArmorStand.java:170-186"
+   ],
+   "recent_change": "Same behaviour in 1.21.11 (dispenser code was then in DispenseItemBehavior).",
+   "mojira": "Not for public Mojira.",
+   "how_to_check": "Private. See the project's private notes.",
+   "source": "claude-2026-12-20",
+   "added": "2026-12-20",
+   "tags": [
+    "dispenser",
+    "armor-stand",
+    "private-report",
+    "chain"
+   ],
+   "file": "bugs/items/dispenser-armor-stand-entity-load.yaml"
   },
   {
    "id": "geyser-state-machine",
