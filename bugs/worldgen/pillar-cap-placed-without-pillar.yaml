@@ -4,7 +4,7 @@ system: World generation
 kind: bug
 risk: low
 confidence: medium
-status: none
+status: reproduced
 symbol: SingleBlockPillarFeature.place
 location: world/level/levelgen/feature/SingleBlockPillarFeature.java:43-54
 why: The feature extends a pillar from the origin while the target block can be replaced, then steps back one block
@@ -28,3 +28,11 @@ tags:
 - basalt
 - nether
 - data-driven
+automated_test:
+  script: tests/pillar-cap-placed-without-pillar/run.py
+  command: python3 tests/pillar-cap-placed-without-pillar/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: 'A data-pack pillar (glass, downward, gold cap) placed at a solid origin reported success at 5 of 5 positions
+    and left exactly 1 gold block one block above the origin and 0 glass. Control in air under a ceiling: glass
+    pillar plus cap at 5 of 5. Vanilla basalt_pillar forced at a solid origin also reported success and placed basalt.'

@@ -4,7 +4,7 @@ system: Commands & data
 kind: bug
 risk: low
 confidence: high
-status: none
+status: reproduced
 symbol: ScoreboardCommand.setScore
 location: server/commands/ScoreboardCommand.java:628-637
 why: setScore records each target in the shared response tracker with the new score as its value, then sends feedback
@@ -29,3 +29,10 @@ added: '2026-12-19'
 tags:
 - feedback
 - command-response-tracker
+automated_test:
+  script: tests/scoreboard-set-zero-feedback/run.py
+  command: python3 tests/scoreboard-set-zero-feedback/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: Setting one armor stand's score to 0 printed "Set [t] for 0 entities to 0" in 3 of 3 runs; setting it to
+    1 printed "Set [t] for Tgt to 1" in 2 of 2.

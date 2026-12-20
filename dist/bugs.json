@@ -876,7 +876,7 @@
    "kind": "bug",
    "risk": "low",
    "confidence": "high",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "ScoreboardCommand.setScore",
    "location": "server/commands/ScoreboardCommand.java:628-637",
    "why": "setScore records each target in the shared response tracker with the new score as its value, then sends feedback in the tracker's default mode, which only counts targets whose value is not zero. When the new value is 0, no target is counted, so the single-target message is never chosen and the multiple-target message is shown with a count of 0. The score itself is set correctly. The add, remove and operation subcommands pass the \"any\" mode explicitly and are not affected.",
@@ -896,6 +896,13 @@
     "feedback",
     "command-response-tracker"
    ],
+   "automated_test": {
+    "script": "tests/scoreboard-set-zero-feedback/run.py",
+    "command": "python3 tests/scoreboard-set-zero-feedback/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "Setting one armor stand's score to 0 printed \"Set [t] for 0 entities to 0\" in 3 of 3 runs; setting it to 1 printed \"Set [t] for Tgt to 1\" in 2 of 2."
+   },
    "file": "bugs/commands/scoreboard-set-zero-feedback.yaml"
   },
   {
@@ -959,7 +966,7 @@
    "kind": "bug",
    "risk": "low",
    "confidence": "high",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "TagCommand.listTags",
    "location": "server/commands/TagCommand.java:102-119",
    "why": "listTags records each target with its number of tags and sends the \"no tags\" feedback in the tracker's default mode, which only counts targets with a non-zero value. When no target has tags, every value is 0, so the count is 0 and the message for one entity (\"X has no tags\") is never used; the multiple-entity message is shown with 0, even when the selector matched exactly one entity.",
@@ -978,19 +985,26 @@
     "feedback",
     "command-response-tracker"
    ],
+   "automated_test": {
+    "script": "tests/tag-list-empty-zero-entities/run.py",
+    "command": "python3 tests/tag-list-empty-zero-entities/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "Listing tags of one untagged armor stand printed \"There are no tags on the 0 entities\" in 3 of 3 runs; an armor stand with one tag printed \"Tagged has 1 tag(s): foo\" in 3 of 3."
+   },
    "file": "bugs/commands/tag-list-empty-zero-entities.yaml"
   },
   {
    "id": "template-feature-empty-list-crash",
-   "title": "A template feature with an empty template or rotation list crashes world generation",
+   "title": "A template feature with an empty template or rotation list breaks world generation",
    "system": "World generation",
    "kind": "bug",
    "risk": "low",
    "confidence": "high",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "TemplateFeature.place",
    "location": "world/level/levelgen/feature/TemplateFeature.java:53-55",
-   "why": "The template feature picks a weighted template and then a random rotation. Both lists are decoded with codecs that accept an empty list, although a non-empty weighted list codec exists. An empty template list throws \"Weighted list has no elements\", and an empty rotation list asks for a random number below 0, which throws. Any exception during feature placement is turned into a crash report and rethrown, so a data pack with either mistake crashes the server when the feature first generates instead of failing to load.",
+   "why": "The template feature picks a weighted template and then a random rotation. Both lists are decoded with codecs that accept an empty list, although a non-empty weighted list codec exists. An empty template list throws \"Weighted list has no elements\", and an empty rotation list asks for a random number below 0, which throws. During chunk generation any exception in feature placement is wrapped in a crash report and rethrown, so a data pack with either mistake loads without error and then breaks world generation where the feature first generates. Placing the feature with /place only shows a generic command error, because the command layer catches it.",
    "evidence": [
     "Template pick and rotation pick: world/level/levelgen/feature/TemplateFeature.java:54-55",
     "Templates use the plain weighted list codec: world/level/levelgen/feature/TemplateFeature.java:29",
@@ -1002,7 +1016,7 @@
    ],
    "recent_change": "TemplateFeature is new; vanilla uses it for desert wells and sulfur springs.",
    "mojira": "Not checked yet.",
-   "how_to_check": "In a test world, add a data pack feature of type minecraft:template with one template entry whose rotations list is empty, place it with /place feature, and check for an IllegalArgumentException crash. Repeat with an empty templates list.",
+   "how_to_check": "In a test world, add a data pack feature of type minecraft:template with one template entry whose rotations list is empty, add it to the plains biome through a placed feature, and start a superflat plains world with features on. Watch the log for a Feature placement exception while the spawn area generates. Repeat with an empty templates list. /place feature on the same feature only gives a generic error.",
    "source": "claude-2026-12-20",
    "added": "2026-12-20",
    "tags": [
@@ -1010,6 +1024,12 @@
     "crash",
     "codec"
    ],
+   "automated_test": {
+    "script": "private",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "Both data packs loaded without error. On natural generation the log showed a Feature placement exception caused by \"Bound must be positive\" (empty rotations) and \"Weighted list has no elements\" (empty templates), and the server did not finish starting within 180 s; a valid control started normally. /place on the same features gave only a generic command error and the server stayed up."
+   },
    "file": "bugs/worldgen/template-feature-empty-list-crash.yaml"
   },
   {
@@ -1019,7 +1039,7 @@
    "kind": "bug",
    "risk": "low",
    "confidence": "high",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "TestInstanceBlockEntity.getTestName",
    "location": "world/level/block/entity/TestInstanceBlockEntity.java:55",
    "why": "When a test instance block has no test set, its name falls back to the translation key test_instance_block.invalid_test. en_us.json has no such key (and deprecated.json does not rename one to it); it defines test_instance_block.invalid as \"[invalid]\", which no code uses. The fallback therefore shows as the raw key, including in the error the test command gives for a block with no test.",
@@ -1032,12 +1052,19 @@
    ],
    "recent_change": "Not checked.",
    "mojira": "Not checked yet.",
-   "how_to_check": "Place a test instance block, leave its test empty, and run a test on it with the test command. The error should name the test as test_instance_block.invalid_test instead of \"[invalid]\".",
+   "how_to_check": "Run setblock with minecraft:test_instance_block (it starts with no test), then run test runclosest positioned at the block. The error names the test as test_instance_block.invalid_test instead of \"[invalid]\".",
    "source": "claude-2026-12-19",
    "added": "2026-12-19",
    "tags": [
     "translation"
    ],
+   "automated_test": {
+    "script": "tests/test-instance-invalid-name-key/run.py",
+    "command": "python3 tests/test-instance-invalid-name-key/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "A test instance block with no test made test runclosest, resetclosest, runthese and resetthese all print \"Test test_instance_block.invalid_test could not be found\" (4 of 4)."
+   },
    "file": "bugs/commands/test-instance-invalid-name-key.yaml"
   },
   {
@@ -1151,7 +1178,7 @@
    "kind": "bug",
    "risk": "low",
    "confidence": "medium",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "SingleBlockPillarFeature.place",
    "location": "world/level/levelgen/feature/SingleBlockPillarFeature.java:43-54",
    "why": "The feature extends a pillar from the origin while the target block can be replaced, then steps back one block and places the optional cap there. If the origin itself cannot be replaced, the loop never runs, so the cap lands one block behind the origin (above it for a downward pillar) and the feature still reports success. The vanilla basalt pillar is shielded by its placement filter, which only picks an air block under a solid one, so this affects data-pack features that use cap_feature without such a filter.",
@@ -1171,6 +1198,13 @@
     "nether",
     "data-driven"
    ],
+   "automated_test": {
+    "script": "tests/pillar-cap-placed-without-pillar/run.py",
+    "command": "python3 tests/pillar-cap-placed-without-pillar/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "A data-pack pillar (glass, downward, gold cap) placed at a solid origin reported success at 5 of 5 positions and left exactly 1 gold block one block above the origin and 0 glass. Control in air under a ceiling: glass pillar plus cap at 5 of 5. Vanilla basalt_pillar forced at a solid origin also reported success and placed basalt."
+   },
    "file": "bugs/worldgen/pillar-cap-placed-without-pillar.yaml"
   },
   {
@@ -1288,7 +1322,7 @@
    "kind": "bug",
    "risk": "low",
    "confidence": "medium",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "SteppedColumnClusterFeature.placeColumn",
    "location": "world/level/levelgen/feature/SteppedColumnClusterFeature.java:83-118",
    "why": "Each column covers a small square around its own centre, and for every position the vertical search for a place to start is limited to that position's distance from the centre. At the centre the distance is 0, and both searches only run while the limit is above 0, so they return nothing and the centre stack, which should be the tallest, is never placed. With column_reach 0, which the codec allows, a column consists only of its centre and the feature places nothing. Vanilla basalt columns use reach 1 to 3, so the gap is hidden by overlapping neighbours rather than visible as an empty cluster.",
@@ -1301,7 +1335,7 @@
    ],
    "recent_change": "SteppedColumnClusterFeature is the data-driven replacement for the basalt columns feature; whether the old code had the same limit was not checked.",
    "mojira": "Not checked yet.",
-   "how_to_check": "In a test data pack, place a stepped_column_cluster with column_reach 0 and column_count 1 on flat netherrack with /place feature. Nothing is predicted to generate. With column_reach 1, the predicted shape is a plus-shaped ring with no centre stack.",
+   "how_to_check": "In a test data pack, define a stepped_column_cluster with cluster_reach 0 and column_count 1 so the single column centre is the origin, and place it on flat netherrack with /place feature. With column_reach 0 the command reports that it failed to place the feature and nothing generates. With column_reach 1 the 8 neighbours of the centre get stacks (edges taller than corners) and the centre stays empty.",
    "source": "claude-2026-12-20",
    "added": "2026-12-20",
    "tags": [
@@ -1309,6 +1343,13 @@
     "nether",
     "data-driven"
    ],
+   "automated_test": {
+    "script": "tests/stepped-column-center-skipped/run.py",
+    "command": "python3 tests/stepped-column-center-skipped/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "At 5 positions: column_reach 0 failed to place and placed 0 blocks; column_reach 1 gave stack heights 4-5 in all 8 neighbours and 0 at the centre; column_reach 2 left the centre empty with all 24 other columns filled. Control: a second cluster whose ring covers the first centre fills it, so the gap is not the test area."
+   },
    "file": "bugs/worldgen/stepped-column-center-skipped.yaml"
   },
   {

@@ -139,12 +139,15 @@ def check_test(e, where):
         return errs
     if not isinstance(t, dict):
         return [f"{where}: automated_test must be a mapping with {TEST_FIELDS}"]
-    for k in TEST_FIELDS:
-        if t.get(k) in (None, ""):
-            errs.append(f"{where}: automated_test is missing {k}")
     script = str(t.get("script", ""))
-    if script and not (script.startswith("tests/") and (ROOT / script).is_file()):
-        errs.append(f"{where}: automated_test.script must be a file under tests/ in this repo, got {script!r}")
+    private = script == "private"  # a test that could crash a server: only result, date and shows are recorded
+    for k in TEST_FIELDS:
+        if t.get(k) in (None, "") and not (private and k == "command"):
+            errs.append(f"{where}: automated_test is missing {k}")
+    if private and e.get("risk") == "critical":
+        errs.append(f"{where}: risk critical needs a committed script, not script: private")
+    elif script and not private and not (script.startswith("tests/") and (ROOT / script).is_file()):
+        errs.append(f"{where}: automated_test.script must be a file under tests/ in this repo (or private), got {script!r}")
     if t.get("result") not in ("pass", "fail"):
         errs.append(f"{where}: automated_test.result must be pass (the bug reproduced) or fail")
     if t.get("date") and not DATE_RE.match(str(t["date"])):

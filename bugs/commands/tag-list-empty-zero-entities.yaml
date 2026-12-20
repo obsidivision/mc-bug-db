@@ -4,7 +4,7 @@ system: Commands & data
 kind: bug
 risk: low
 confidence: high
-status: none
+status: reproduced
 symbol: TagCommand.listTags
 location: server/commands/TagCommand.java:102-119
 why: listTags records each target with its number of tags and sends the "no tags" feedback in the tracker's default
@@ -25,3 +25,10 @@ added: '2026-12-19'
 tags:
 - feedback
 - command-response-tracker
+automated_test:
+  script: tests/tag-list-empty-zero-entities/run.py
+  command: python3 tests/tag-list-empty-zero-entities/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: 'Listing tags of one untagged armor stand printed "There are no tags on the 0 entities" in 3 of 3 runs;
+    an armor stand with one tag printed "Tagged has 1 tag(s): foo" in 3 of 3.'
