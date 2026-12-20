@@ -1,6 +1,6 @@
 {
  "game_version": "26.4.1",
- "count": 61,
+ "count": 65,
  "entries": [
   {
    "id": "pearl-endermite",
@@ -870,6 +870,45 @@
    "file": "bugs/combat/mace-smash-pushes-own-pets.yaml"
   },
   {
+   "id": "random-spread-foliage-zero-radius",
+   "title": "A random-spread tree canopy with radius 0 throws instead of placing no leaves",
+   "system": "World generation",
+   "kind": "bug",
+   "risk": "low",
+   "confidence": "high",
+   "status": "reproduced",
+   "symbol": "RandomSpreadFoliagePlacer.createFoliage",
+   "location": "world/level/levelgen/feature/foliageplacers/RandomSpreadFoliagePlacer.java:53-58",
+   "why": "Every foliage placer shares a radius field whose codec accepts 0 to 16. The tree feature samples that radius and hands it to the placer unchanged. The random-spread placer, used by mangroves and azaleas, picks each leaf offset with a random number below the radius, and asking for a random number below 0 throws. So a data-pack tree with this placer and a radius of 0, or a radius range that includes 0, throws whenever it rolls 0 instead of placing a tree with no canopy. The codec should start the radius at 1 for this placer, or the placer should skip a zero radius.",
+   "evidence": [
+    "Shared radius codec allows 0: world/level/levelgen/feature/foliageplacers/FoliagePlacer.java:28",
+    "Radius sampled with no lower clamp: world/level/levelgen/feature/foliageplacers/FoliagePlacer.java:66-68",
+    "Tree feature passes the sampled radius straight in: world/level/levelgen/feature/TreeFeature.java:102, 118",
+    "Random offset below the radius for each leaf attempt: world/level/levelgen/feature/foliageplacers/RandomSpreadFoliagePlacer.java:53-58",
+    "Leaf attempts may be any value from 0 to 256, so the loop runs: world/level/levelgen/feature/foliageplacers/RandomSpreadFoliagePlacer.java:19",
+    "Vanilla users have radius 3: jar_res/data/minecraft/worldgen/feature/mangrove.json",
+    "Exceptions in feature placement during chunk generation become crash reports: world/level/chunk/ChunkGenerator.java:438-445"
+   ],
+   "recent_change": "Not checked against 1.21.11; the placer itself is older than this version.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "In a test data pack, copy the shape of a mangrove tree feature but set the foliage radius to 0, then place it on grass with /place feature. The command is predicted to fail with a generic error. With radius 1 the tree should place normally. Whether a sapling or propagule grown into such a tree breaks the server was not checked.",
+   "source": "claude-2026-12-20",
+   "added": "2026-12-20",
+   "tags": [
+    "data-pack",
+    "codec",
+    "trees"
+   ],
+   "automated_test": {
+    "script": "tests/random-spread-foliage-zero-radius/run.py",
+    "command": "python3 tests/random-spread-foliage-zero-radius/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "A hand-written tree with a random-spread canopy of radius 0 failed with a generic command error at 5 of 5 positions; the same tree with radius 1 placed at 5 of 5 with its trunk."
+   },
+   "file": "bugs/worldgen/random-spread-foliage-zero-radius.yaml"
+  },
+  {
    "id": "scoreboard-set-zero-feedback",
    "title": "Setting a score to 0 reports \"for 0 entities\" instead of the target",
    "system": "Commands & data",
@@ -1145,6 +1184,79 @@
    "file": "bugs/items/brewing-fuel-zero-uses.yaml"
   },
   {
+   "id": "fire-frozen-away-from-players",
+   "title": "Fire beyond the fire spread radius never burns out or goes out in rain",
+   "system": "Blocks & redstone",
+   "kind": "bug",
+   "risk": "low",
+   "confidence": "medium",
+   "status": "reproduced",
+   "symbol": "FireBlock.tick",
+   "location": "world/level/block/FireBlock.java:134-200",
+   "why": "The fire_spread_radius_around_player rule is described as the radius around a player in which fire can spread. In the fire's tick, though, the radius check wraps the whole update, not just the spreading. A fire with no player within the radius still reschedules its tick but skips everything else. It no longer ages, burns out on blocks that cannot burn, goes out in rain, or burns the blocks around it, so it stays lit until a player comes near. The default radius is 128 blocks, while chunks keep ticking further out (simulation distance and forceloaded chunks), so fires in that band, and every fire when the rule is 0, are frozen rather than just kept from spreading.",
+   "evidence": [
+    "Radius check wraps the whole tick after rescheduling: world/level/block/FireBlock.java:135-136",
+    "Rain extinguish, ageing and burn-out are inside it: world/level/block/FireBlock.java:144-166",
+    "The check counts only non-spectator players within the radius: server/level/ChunkMap.java:960-970, 1008-1014",
+    "Rule default 128, minimum -1: world/level/gamerules/GameRules.java:41-43",
+    "Rule description only mentions spreading: jar_res/assets/minecraft/lang/en_us.json (gamerule.minecraft.fire_spread_radius_around_player.description)",
+    "Lava ignition and lightning fire use the same check: world/level/material/LavaFluid.java:67, world/entity/LightningBolt.java:174"
+   ],
+   "recent_change": "The rule appears to replace the old fire tick rule, whose off state also stopped fire from updating; the old code was not checked here.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "On a server with no player near (or 150 blocks from a player inside simulation distance), set a fire block of age 5 on stone. It should disappear on its next tick; it stays. With the rule at -1 it disappears within a few seconds.",
+   "source": "claude-2026-12-20",
+   "added": "2026-12-20",
+   "tags": [
+    "fire",
+    "gamerule"
+   ],
+   "automated_test": {
+    "script": "tests/fire-frozen-away-from-players/run.py",
+    "command": "python3 tests/fire-frozen-away-from-players/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "With no player on the server and the default radius, 6 of 6 age-5 fires on stone were still burning after 8 seconds; with the rule at -1, 0 of 6 were."
+   },
+   "file": "bugs/blocks/fire-frozen-away-from-players.yaml"
+  },
+  {
+   "id": "neighbor-spread-origin-ignores-can-replace",
+   "title": "The neighbour-spread feature overwrites its origin block without checking can_replace",
+   "system": "World generation",
+   "kind": "bug",
+   "risk": "low",
+   "confidence": "medium",
+   "status": "reproduced",
+   "symbol": "RandomNeighborSpreadFeature.place",
+   "location": "world/level/levelgen/feature/RandomNeighborSpreadFeature.java:47-48",
+   "why": "The feature, which draws Nether glowstone clusters and the wart blocks above weeping vines, first sets its block at the origin and only then tests can_replace for the spread attempts around it. The origin is never tested, so whatever block is there, solid or not, is replaced, and the feature always reports success. Vanilla is shielded because both placed features only pick an air block under netherrack, but /place feature, or a data pack that reuses the feature without such a filter, overwrites solid blocks at the origin.",
+   "evidence": [
+    "Origin set before any test: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:48",
+    "can_replace is only tested for the spread positions: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:53-55",
+    "Always returns true: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:75",
+    "Vanilla glowstone uses it with can_replace air: jar_res/data/minecraft/worldgen/feature/glowstone_extra.json",
+    "Vanilla placement filters require air under netherrack: jar_res/data/minecraft/worldgen/placed_feature/glowstone_extra.json"
+   ],
+   "recent_change": "RandomNeighborSpreadFeature looks like the data-driven replacement for the hard-coded glowstone feature; whether the old one checked the origin was not verified here.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "Run /place feature minecraft:glowstone_extra at a position inside solid netherrack. The netherrack at the origin is predicted to become glowstone and the command to report success, while the spread around it stays empty because no neighbour is air. Placing at an air block under a netherrack ceiling is the control.",
+   "source": "claude-2026-12-20",
+   "added": "2026-12-20",
+   "tags": [
+    "nether",
+    "data-driven"
+   ],
+   "automated_test": {
+    "script": "tests/neighbor-spread-origin-ignores-can-replace/run.py",
+    "command": "python3 tests/neighbor-spread-origin-ignores-can-replace/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "At 5 of 5 positions inside solid netherrack, /place feature minecraft:glowstone_extra reported success and turned exactly the origin block into glowstone. Control in an air pocket under a ceiling grew clusters of 10 to 38 glowstone."
+   },
+   "file": "bugs/worldgen/neighbor-spread-origin-ignores-can-replace.yaml"
+  },
+  {
    "id": "neutral-mob-load-target-other-dimension",
    "title": "Neutral mobs restore their anger target from another dimension when loaded",
    "system": "Cross-dimension",
@@ -1378,6 +1490,42 @@
     "cross-dimension"
    ],
    "file": "bugs/entities/sulfur-cube-knockback-uses-attacker-aim.yaml"
+  },
+  {
+   "id": "tnt-block-vanishes-when-tnt-disabled",
+   "title": "With tnt_explodes off, TNT blocks caught in another explosion vanish without a drop",
+   "system": "Blocks & redstone",
+   "kind": "bug",
+   "risk": "low",
+   "confidence": "medium",
+   "status": "reproduced",
+   "symbol": "TntBlock.wasExploded",
+   "location": "world/level/block/TntBlock.java:73-78",
+   "why": "A TNT block never drops itself when an explosion destroys it; instead the explosion calls back into the block, which spawns primed TNT. When the tnt_explodes rule is off, that callback does nothing, but the block is still removed and still refuses to drop. So with TNT disabled, a creeper, end crystal or bed explosion silently deletes every TNT block it reaches. The rule is meant to make TNT inert; here it turns TNT into a block that is lost to any other blast. Dropping the item, or leaving the block in place, when the rule is off would match the rest of the rule's handling.",
+   "evidence": [
+    "No primed TNT when the rule is off, and nothing else: world/level/block/TntBlock.java:73-78",
+    "TNT never drops from explosions: world/level/block/TntBlock.java:154-156",
+    "Explosion drops only when the block allows it, then calls wasExploded: world/level/block/state/BlockBehaviour.java:173, 190",
+    "Other paths honour the rule by refusing to prime or explode: world/level/block/TntBlock.java:86-87, world/entity/item/PrimedTnt.java:127"
+   ],
+   "recent_change": "tnt_explodes is a newer rule; the old behaviour was not checked here.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "Set tnt_explodes to false, place TNT blocks and blow up an end crystal next to them. The TNT blocks are predicted to disappear with no primed TNT and no TNT items. With the rule on, the same blast primes them.",
+   "source": "claude-2026-12-20",
+   "added": "2026-12-20",
+   "tags": [
+    "tnt",
+    "gamerule",
+    "item-loss"
+   ],
+   "automated_test": {
+    "script": "tests/tnt-block-vanishes-when-tnt-disabled/run.py",
+    "command": "python3 tests/tnt-block-vanishes-when-tnt-disabled/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "In 3 of 3 trials with the rule off, an end crystal blast removed all 9 TNT blocks with 0 primed TNT and 0 TNT items; with the rule on, the same blast primed 7 of them."
+   },
+   "file": "bugs/blocks/tnt-block-vanishes-when-tnt-disabled.yaml"
   },
   {
    "id": "goal-targets",

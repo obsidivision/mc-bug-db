@@ -1,0 +1,40 @@
+id: fire-frozen-away-from-players
+title: Fire beyond the fire spread radius never burns out or goes out in rain
+system: Blocks & redstone
+kind: bug
+risk: low
+confidence: medium
+status: reproduced
+symbol: FireBlock.tick
+location: world/level/block/FireBlock.java:134-200
+why: The fire_spread_radius_around_player rule is described as the radius around a player in which fire can spread.
+  In the fire's tick, though, the radius check wraps the whole update, not just the spreading. A fire with no player
+  within the radius still reschedules its tick but skips everything else. It no longer ages, burns out on blocks
+  that cannot burn, goes out in rain, or burns the blocks around it, so it stays lit until a player comes near.
+  The default radius is 128 blocks, while chunks keep ticking further out (simulation distance and forceloaded chunks),
+  so fires in that band, and every fire when the rule is 0, are frozen rather than just kept from spreading.
+evidence:
+- 'Radius check wraps the whole tick after rescheduling: world/level/block/FireBlock.java:135-136'
+- 'Rain extinguish, ageing and burn-out are inside it: world/level/block/FireBlock.java:144-166'
+- 'The check counts only non-spectator players within the radius: server/level/ChunkMap.java:960-970, 1008-1014'
+- 'Rule default 128, minimum -1: world/level/gamerules/GameRules.java:41-43'
+- 'Rule description only mentions spreading: jar_res/assets/minecraft/lang/en_us.json (gamerule.minecraft.fire_spread_radius_around_player.description)'
+- 'Lava ignition and lightning fire use the same check: world/level/material/LavaFluid.java:67, world/entity/LightningBolt.java:174'
+recent_change: The rule appears to replace the old fire tick rule, whose off state also stopped fire from updating;
+  the old code was not checked here.
+mojira: Not checked yet.
+how_to_check: On a server with no player near (or 150 blocks from a player inside simulation distance), set a fire
+  block of age 5 on stone. It should disappear on its next tick; it stays. With the rule at -1 it disappears within
+  a few seconds.
+source: claude-2026-12-20
+added: '2026-12-20'
+tags:
+- fire
+- gamerule
+automated_test:
+  script: tests/fire-frozen-away-from-players/run.py
+  command: python3 tests/fire-frozen-away-from-players/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: With no player on the server and the default radius, 6 of 6 age-5 fires on stone were still burning after
+    8 seconds; with the rule at -1, 0 of 6 were.

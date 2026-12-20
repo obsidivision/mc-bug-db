@@ -1,0 +1,39 @@
+id: neighbor-spread-origin-ignores-can-replace
+title: The neighbour-spread feature overwrites its origin block without checking can_replace
+system: World generation
+kind: bug
+risk: low
+confidence: medium
+status: reproduced
+symbol: RandomNeighborSpreadFeature.place
+location: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:47-48
+why: The feature, which draws Nether glowstone clusters and the wart blocks above weeping vines, first sets its
+  block at the origin and only then tests can_replace for the spread attempts around it. The origin is never tested,
+  so whatever block is there, solid or not, is replaced, and the feature always reports success. Vanilla is shielded
+  because both placed features only pick an air block under netherrack, but /place feature, or a data pack that
+  reuses the feature without such a filter, overwrites solid blocks at the origin.
+evidence:
+- 'Origin set before any test: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:48'
+- 'can_replace is only tested for the spread positions: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:53-55'
+- 'Always returns true: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:75'
+- 'Vanilla glowstone uses it with can_replace air: jar_res/data/minecraft/worldgen/feature/glowstone_extra.json'
+- 'Vanilla placement filters require air under netherrack: jar_res/data/minecraft/worldgen/placed_feature/glowstone_extra.json'
+recent_change: RandomNeighborSpreadFeature looks like the data-driven replacement for the hard-coded glowstone feature;
+  whether the old one checked the origin was not verified here.
+mojira: Not checked yet.
+how_to_check: Run /place feature minecraft:glowstone_extra at a position inside solid netherrack. The netherrack
+  at the origin is predicted to become glowstone and the command to report success, while the spread around it stays
+  empty because no neighbour is air. Placing at an air block under a netherrack ceiling is the control.
+source: claude-2026-12-20
+added: '2026-12-20'
+tags:
+- nether
+- data-driven
+automated_test:
+  script: tests/neighbor-spread-origin-ignores-can-replace/run.py
+  command: python3 tests/neighbor-spread-origin-ignores-can-replace/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: At 5 of 5 positions inside solid netherrack, /place feature minecraft:glowstone_extra reported success
+    and turned exactly the origin block into glowstone. Control in an air pocket under a ceiling grew clusters of
+    10 to 38 glowstone.
