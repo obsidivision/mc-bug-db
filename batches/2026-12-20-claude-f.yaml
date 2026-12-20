@@ -1,0 +1,26 @@
+- id: dispenser-armor-stand-entity-load
+  title: Dispensed armor stands may let entities build up in one spot (private check)
+  system: Items & trading
+  kind: audit
+  risk: medium
+  confidence: low
+  status: none
+  symbol: PlaceArmorStandDispenseBehavior.execute, ArmorStand.pushEntities
+  location: core/dispenser/PlaceArmorStandDispenseBehavior.java:24-38
+  why: Area for a private server-load check, kept separate from dispenser-armor-stand-inside-blocks because it may
+    affect server performance. The dispenser path places armor stands without the checks the item does, and armor
+    stands are left out of the usual limits on entities sharing a space. Whether that can load a server more than
+    other entity farms is untested. The behaviour is the same in 1.21.11, so it is not new. If confirmed, report it to
+    Mojang privately, not on public Mojira.
+  evidence:
+  - 'Dispenser spawn: core/dispenser/PlaceArmorStandDispenseBehavior.java:31-35'
+  - 'Item checks before placing: world/item/ArmorStandItem.java:38-40'
+  - 'Armor stand push handling: world/entity/decoration/ArmorStand.java:170-186'
+  recent_change: Same behaviour in 1.21.11 (dispenser code was then in DispenseItemBehavior).
+  mojira: Not for public Mojira.
+  how_to_check: Private. See the project's private notes.
+  tags:
+  - dispenser
+  - armor-stand
+  - private-report
+  - chain

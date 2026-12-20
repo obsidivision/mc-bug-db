@@ -414,7 +414,10 @@ const LINKS = [
  ["punch-packet-skips-checks","attack-packet","shared","Same pair of combat packets.","ServerGamePacketListenerImpl.java:1762, 1866"],
  ["gamerule-packet","h-packets","shared","Cites handleSetGameRule.","ServerGamePacketListenerImpl.java:807-826"],
  ["payloads","h-packets","call","The game listener extends ServerCommonPacketListenerImpl, whose handleCustomPayload calls appendModInfo.","ServerCommonPacketListenerImpl.java:112"],
- ["wind-fall","attack-packet","inferred","Both change how hits and knockback reach players.",""]
+ ["wind-fall","attack-packet","inferred","Both change how hits and knockback reach players.",""],
+ ["pearl-endermite","entity-unload","call","onHit adds the endermite with addFreshEntity; in an unloaded chunk the entity manager keeps it hidden and merges it with the chunk's saved entities.","ThrownEnderpearl.java:112, PersistentEntitySectionManager.java:74-97, 178-211"],
+ ["tnt-block-vanishes-when-tnt-disabled","sulfur-fuse","shared","Both lose TNT when tnt_explodes is off: other blasts delete TNT blocks, and a cube primed before the change vanishes with its block.","TntBlock.java:73-78, SulfurCube.java:312"],
+ ["dispenser-armor-stand-entity-load","dispenser-armor-stand-inside-blocks","shared","Both cite the armor stand dispense behaviour.","PlaceArmorStandDispenseBehavior.java:31-35"]
 ];
 </script>
 <script>

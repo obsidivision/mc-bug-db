@@ -9,14 +9,22 @@ symbol: ThrownEnderpearl.onHit
 location: world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:85
 why: The endermite is placed at the owner's current coordinates but added to the pearl's level. If the player has
   changed dimension, it appears at their coordinates in the pearl's dimension, often mid-air and far from where
-  the pearl landed.
+  the pearl landed. Because the player can stand anywhere in the other dimension, this places an endermite at chosen
+  coordinates in the pearl's dimension. If that chunk is not loaded, the entity waits in a hidden section and is
+  merged into the chunk's saved entities on the next save, so it lands even in chunks nobody has loaded or generated.
+  Nothing already saved there is lost.
 evidence:
 - 'ThrownEnderpearl.onHit: world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:85'
+- 'Endermite placed at the owner and added to the pearl''s level: world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:108-112'
+- 'Cross-dimension owners are allowed: world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java:153-159'
+- 'Entity in an unloaded chunk goes into a hidden, non-ticking section: world/level/entity/PersistentEntitySectionManager.java:74-97'
+- 'Stored entities are loaded and merged before saving: world/level/entity/PersistentEntitySectionManager.java:178-211, 232-237, 257-281'
 recent_change: Unchanged since 26.4.
 mojira: No cross-dimension report found. MC-268939 covers the same-dimension spawn spot.
 how_to_check: 'Reproduced on a 26.4.1 test server: 16 of 300 cross-dimension pearls spawned endermites in the overworld
   at the player''s Nether coordinates, none in the Nether.'
 source: tracker-v1
 added: '2026-12-19'
-tags: []
+tags:
+- chain
 rank: 2

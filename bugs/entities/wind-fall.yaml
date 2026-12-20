@@ -3,19 +3,32 @@ title: Wind charge fall cap survives a later explosion
 system: Entities
 kind: bug
 risk: medium
-confidence: medium
+confidence: high
 status: none
 symbol: ServerPlayer.onExplosionHit
 location: server/level/ServerPlayer.java:1403
 why: A non-wind explosion only clears the grace time and keeps the stored impact point, so fall damage stays capped
-  at the wind charge's impact height after a TNT hit.
+  at the wind charge's impact height after a TNT hit. Since "ignoring fall damage" now just means that an impact
+  point is stored, any explosion in the same airtime (TNT, a creeper, an explosive sulfur cube) keeps the cap, and
+  a mace smash sets it the same way. A launch of any height that lands at or above that point takes no fall damage.
+  In 1.21.11 a separate flag gated the cap and the TNT hit turned it off, so this is a regression.
 evidence:
 - 'ServerPlayer.onExplosionHit: server/level/ServerPlayer.java:1403'
 - 'LivingEntity.causeFallDamage: world/entity/LivingEntity.java:1824'
-recent_change: Unchanged since 26.4.
+- 'Cap is min(fall distance, impact y minus current y): world/entity/LivingEntity.java:1825-1834'
+- 'Non-wind explosion only zeroes the grace time, the impact point stays: world/entity/LivingEntity.java:1852-1858'
+- 'Ignoring fall damage is just a stored impact point: world/entity/LivingEntity.java:1865-1867'
+- 'The explosion point goes to a separate advancement field: server/level/ServerPlayer.java:1406, 905-915'
+- 'Mace smash sets the cap too: world/item/MaceItem.java:55'
+- 'Cleared only on landing, pearls, chorus fruit and game mode changes: server/network/ServerGamePacketListenerImpl.java:1217-1219'
+recent_change: Unchanged since 26.4, but changed since 1.21.11, where a separate ignoreFallDamageFromCurrentImpulse flag
+  gated the cap and a TNT hit set it to false and moved the impact point (1.21.11 Player.java:1416-1419, 2002-2008;
+  ServerPlayer.java:1268-1274).
 mojira: No match found.
 how_to_check: Wind charge up, get launched by TNT higher, fall, and compare damage against a plain TNT launch.
 source: tracker-v1
 added: '2026-12-19'
-tags: []
+tags:
+- regression
+- chain
 rank: 13
