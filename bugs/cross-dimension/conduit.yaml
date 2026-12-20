@@ -1,17 +1,18 @@
 id: conduit
-title: Conduit keeps a target by coordinates only
+title: Conduit keeps damaging a target that moved to another dimension
 system: Cross-dimension
 kind: bug
 risk: low
 confidence: medium
-status: none
+status: reproduced
 symbol: ConduitBlockEntity.updateDestroyTarget
-location: world/level/block/entity/ConduitBlockEntity.java:192-205
-why: A kept target is looked up in any dimension and checked only for being within 8 blocks of the conduit's coordinates,
-  so a target that changed dimension near matching coordinates can keep taking damage.
+location: world/level/block/entity/ConduitBlockEntity.java:178-207
+why: A kept target is looked up in any dimension and checked only for being within 8 blocks of the conduit's coordinates.
+  The attack then hurts the target through the conduit's own level, so a hostile mob that changed dimension near
+  matching coordinates keeps taking the conduit's damage in the other dimension.
 evidence:
-- 'Range check without level: ConduitBlockEntity.java:204'
-- 'Damage applied: ConduitBlockEntity.java:183'
+- 'Range check without level: world/level/block/entity/ConduitBlockEntity.java:205-206'
+- 'Target looked up in any dimension and hurt with the conduit''s level: world/level/block/entity/ConduitBlockEntity.java:182-185'
 recent_change: Unchanged in 26.4.1.
 mojira: Not checked yet.
 how_to_check: Hard to reach in survival; only near the origin, where Nether and overworld coordinates overlap.
@@ -19,3 +20,11 @@ source: tracker-v1
 added: '2026-12-19'
 tags: []
 rank: 27
+automated_test:
+  script: tests/conduit/run.py
+  command: python3 tests/conduit/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: A drowned targeted by an active conduit lost 8 health in 200 ticks after being moved to the Nether at matching
+    coordinates, the same as staying in the overworld; moved to the Nether 14 blocks away it lost 0 and the conduit
+    dropped it (2 runs each).

@@ -4,12 +4,13 @@ system: Cross-dimension
 kind: bug
 risk: low
 confidence: low
-status: none
+status: reproduced
 symbol: TargetGoal.canContinueToUse, HurtByTargetGoal.canUse
 location: world/entity/ai/goal/target/TargetGoal.java:36-72
 why: The last attacker is found in any dimension and the follow distance compares coordinates only. Brain-based
-  mobs check the level, goal-based ones do not. Line of sight fails across dimensions, so attacks are probably blocked;
-  the effect is likely wasted targeting.
+  mobs check the level, goal-based ones do not. A goal-based mob therefore adopts and chases an attacker that is
+  in another dimension at nearby coordinates. Line of sight fails across dimensions, so it never lands a hit; the
+  effect is wasted targeting and pathing.
 evidence:
 - 'Distance without level: TargetGoal.java:58'
 - 'Brain mobs do check: world/entity/ai/behavior/StopAttackingIfTargetInvalid.java:39'
@@ -21,3 +22,11 @@ source: tracker-v1
 added: '2026-12-19'
 tags: []
 rank: 28
+automated_test:
+  script: tests/goal-targets/run.py
+  command: python3 tests/goal-targets/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: A zombie whose last attacker was a pig in the Nether at matching coordinates walked to the pig's position
+    in 6 of 6 runs but never damaged it; with the pig in the overworld it walked there and hit it 6 of 6; with the
+    pig 12 blocks away in the Nether, or no attacker, it stayed put 6 of 6.

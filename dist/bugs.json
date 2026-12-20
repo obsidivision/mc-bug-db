@@ -1,6 +1,6 @@
 {
  "game_version": "26.4.1",
- "count": 65,
+ "count": 66,
  "entries": [
   {
    "id": "pearl-endermite",
@@ -233,7 +233,7 @@
    "kind": "bug",
    "risk": "medium",
    "confidence": "high",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "ShulkerBullet.tick",
    "location": "world/entity/projectile/ShulkerBullet.java:188-191",
    "why": "The bullet resolves its target with an any-dimension reference and keeps steering toward that target's coordinates in its own dimension.",
@@ -247,6 +247,13 @@
    "added": "2026-12-19",
    "tags": [],
    "rank": 10,
+   "automated_test": {
+    "script": "tests/shulker/run.py",
+    "command": "python3 tests/shulker/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "A bullet in the overworld aimed at a pig moved +8.9 blocks toward it in 80 ticks when the pig was in the Nether at matching coordinates, against +8.0 with the pig in the overworld; with no target it fell instead (mean of 4 runs)."
+   },
    "file": "bugs/cross-dimension/shulker.yaml"
   },
   {
@@ -742,10 +749,10 @@
    "kind": "bug",
    "risk": "low",
    "confidence": "high",
-   "status": "none",
+   "status": "notbug",
    "symbol": "PlaceArmorStandDispenseBehavior.execute",
    "location": "core/dispenser/PlaceArmorStandDispenseBehavior.java:31-37",
-   "why": "When the armour stand cannot spawn (blocked space), the behaviour still returns Success, so the dispenser plays the success click instead of the failure sound, and redstone or observer setups that tell the two apart misread it. Every other rebuilt behaviour returns failure() in that case.",
+   "why": "Checked on a server: the spawn the behaviour uses has no collision check, so it never fails and the success result is correct. The real problem is the opposite, filed as dispenser-armor-stand-inside-blocks: the stand is placed inside the solid block.",
    "evidence": [
     "Success returned whether or not the spawn worked: core/dispenser/PlaceArmorStandDispenseBehavior.java:33-37",
     "Chain stops on success and plays the success sound: core/dispenser/DispenseBehavior.java:13-21",
@@ -753,7 +760,7 @@
    ],
    "recent_change": "New since 1.21.11 (behaviour moved to data).",
    "mojira": "Not checked yet.",
-   "how_to_check": "Block the space in front of a dispenser with a solid block, fire armour stands and listen for the click type.",
+   "how_to_check": "See dispenser-armor-stand-inside-blocks.",
    "source": "claude-2026-12-19",
    "added": "2026-12-19",
    "tags": [
@@ -814,6 +821,40 @@
     "statistics"
    ],
    "file": "bugs/player/cauldron-water-potion-stat-air.yaml"
+  },
+  {
+   "id": "dispenser-armor-stand-inside-blocks",
+   "title": "A dispenser places armor stands inside the solid block in front of it",
+   "system": "Items & trading",
+   "kind": "bug",
+   "risk": "low",
+   "confidence": "high",
+   "status": "reproduced",
+   "symbol": "PlaceArmorStandDispenseBehavior.execute",
+   "location": "core/dispenser/PlaceArmorStandDispenseBehavior.java:24-38",
+   "why": "The armor stand behaviour spawns the stand at the block in front of the dispenser without moving it or testing for room, so the spawn always succeeds and the item is used even when that block is stone or obsidian. The armor stand item itself refuses to place a stand where its box would collide with blocks or entities. A dispenser facing a wall therefore fills the wall with armor stands stuck inside it.",
+   "evidence": [
+    "Spawn with tryMoveDown false and no room check: core/dispenser/PlaceArmorStandDispenseBehavior.java:31-35",
+    "EntityType.spawn only fails when the entity cannot be created; no collision test: world/entity/EntityType.java:164-215",
+    "The item checks for no collision and no entities first: world/item/ArmorStandItem.java:38-40"
+   ],
+   "recent_change": "The behaviour moved to data-driven dispense behaviours in this version; whether 1.21.11 did the same was not checked.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "Put armor stands in a dispenser facing a stone block and power it. A stand is predicted to appear inside the stone and one item to be used. With air in front it places normally.",
+   "source": "claude-2026-12-20",
+   "added": "2026-12-20",
+   "tags": [
+    "dispenser",
+    "armor-stand"
+   ],
+   "automated_test": {
+    "script": "tests/dispenser-armor-stand-inside-blocks/run.py",
+    "command": "python3 tests/dispenser-armor-stand-inside-blocks/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "With stone and with obsidian in front, the dispenser spawned one armor stand inside the block and used one item, the same as the air control."
+   },
+   "file": "bugs/items/dispenser-armor-stand-inside-blocks.yaml"
   },
   {
    "id": "fishing-pull-other-dimension",
@@ -1132,18 +1173,18 @@
   },
   {
    "id": "conduit",
-   "title": "Conduit keeps a target by coordinates only",
+   "title": "Conduit keeps damaging a target that moved to another dimension",
    "system": "Cross-dimension",
    "kind": "bug",
    "risk": "low",
    "confidence": "medium",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "ConduitBlockEntity.updateDestroyTarget",
-   "location": "world/level/block/entity/ConduitBlockEntity.java:192-205",
-   "why": "A kept target is looked up in any dimension and checked only for being within 8 blocks of the conduit's coordinates, so a target that changed dimension near matching coordinates can keep taking damage.",
+   "location": "world/level/block/entity/ConduitBlockEntity.java:178-207",
+   "why": "A kept target is looked up in any dimension and checked only for being within 8 blocks of the conduit's coordinates. The attack then hurts the target through the conduit's own level, so a hostile mob that changed dimension near matching coordinates keeps taking the conduit's damage in the other dimension.",
    "evidence": [
-    "Range check without level: ConduitBlockEntity.java:204",
-    "Damage applied: ConduitBlockEntity.java:183"
+    "Range check without level: world/level/block/entity/ConduitBlockEntity.java:205-206",
+    "Target looked up in any dimension and hurt with the conduit's level: world/level/block/entity/ConduitBlockEntity.java:182-185"
    ],
    "recent_change": "Unchanged in 26.4.1.",
    "mojira": "Not checked yet.",
@@ -1152,6 +1193,13 @@
    "added": "2026-12-19",
    "tags": [],
    "rank": 27,
+   "automated_test": {
+    "script": "tests/conduit/run.py",
+    "command": "python3 tests/conduit/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "A drowned targeted by an active conduit lost 8 health in 200 ticks after being moved to the Nether at matching coordinates, the same as staying in the overworld; moved to the Nether 14 blocks away it lost 0 and the conduit dropped it (2 runs each)."
+   },
    "file": "bugs/cross-dimension/conduit.yaml"
   },
   {
@@ -1161,7 +1209,7 @@
    "kind": "bug",
    "risk": "low",
    "confidence": "medium",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "BrewingStandBlockEntity.serverTick",
    "location": "world/level/block/entity/BrewingStandBlockEntity.java:130-151",
    "why": "Fuel is now a data component (brewing_fuel) with a uses value resolved from a loot context. When the stand's fuel counter is 0 it consumes one fuel item and sets the counter to the resolved uses, with no check that the result is positive. A fuel whose uses resolve to 0 (or less), through a datapack, a modified item or a random provider that can roll 0, leaves the counter at 0, so the next tick consumes another item, emptying the fuel slot in as many ticks as there are items.",
@@ -1173,7 +1221,7 @@
    ],
    "recent_change": "New since 1.21.11 (brewing fuel as a component).",
    "mojira": "Not checked yet.",
-   "how_to_check": "Give an item a brewing_fuel component with uses 0, put a stack of 64 in a brewing stand that has something to brew, and watch the fuel slot.",
+   "how_to_check": "Give a stack of 64 items a brewing_fuel component with uses 0 and put it in a brewing stand's fuel slot, with or without anything to brew. One item is predicted to disappear every tick; brewing never starts, since it needs fuel above 0.",
    "source": "claude-2026-12-19",
    "added": "2026-12-19",
    "tags": [
@@ -1181,6 +1229,13 @@
     "item-loss",
     "data-driven"
    ],
+   "automated_test": {
+    "script": "tests/brewing-fuel-zero-uses/run.py",
+    "command": "python3 tests/brewing-fuel-zero-uses/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "Under tick stepping, 64 sticks with brewing_fuel uses 0 went 64, 63, ... 58 over 6 ticks, with or without anything to brew, and the same with uses -5; with uses 20 one stick was used and the rest stayed."
+   },
    "file": "bugs/items/brewing-fuel-zero-uses.yaml"
   },
   {
@@ -1409,7 +1464,7 @@
    "kind": "bug",
    "risk": "low",
    "confidence": "medium",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "Squid$SquidFleeGoal.canUse",
    "location": "world/entity/animal/squid/Squid.java:247-251",
    "why": "getLastHurtByMob resolves in any dimension and the goal compares only coordinates (within 10 blocks), so a squid keeps fleeing from a player who has left the dimension if their coordinates there are close.",
@@ -1425,6 +1480,13 @@
    "tags": [
     "cross-dimension"
    ],
+   "automated_test": {
+    "script": "tests/squid-flees-other-dimension/run.py",
+    "command": "python3 tests/squid-flees-other-dimension/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "Over 50 ticks a squid hit by a pig moved a mean of -11.0 blocks away when the pig was 4 blocks off in the overworld and -10.8 when it was at the same coordinates in the Nether; with the pig 13 blocks off in the Nether it drifted +0.75 (6 runs each)."
+   },
    "file": "bugs/cross-dimension/squid-flees-other-dimension.yaml"
   },
   {
@@ -1534,10 +1596,10 @@
    "kind": "bug",
    "risk": "low",
    "confidence": "low",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "TargetGoal.canContinueToUse, HurtByTargetGoal.canUse",
    "location": "world/entity/ai/goal/target/TargetGoal.java:36-72",
-   "why": "The last attacker is found in any dimension and the follow distance compares coordinates only. Brain-based mobs check the level, goal-based ones do not. Line of sight fails across dimensions, so attacks are probably blocked; the effect is likely wasted targeting.",
+   "why": "The last attacker is found in any dimension and the follow distance compares coordinates only. Brain-based mobs check the level, goal-based ones do not. A goal-based mob therefore adopts and chases an attacker that is in another dimension at nearby coordinates. Line of sight fails across dimensions, so it never lands a hit; the effect is wasted targeting and pathing.",
    "evidence": [
     "Distance without level: TargetGoal.java:58",
     "Brain mobs do check: world/entity/ai/behavior/StopAttackingIfTargetInvalid.java:39",
@@ -1550,6 +1612,13 @@
    "added": "2026-12-19",
    "tags": [],
    "rank": 28,
+   "automated_test": {
+    "script": "tests/goal-targets/run.py",
+    "command": "python3 tests/goal-targets/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "A zombie whose last attacker was a pig in the Nether at matching coordinates walked to the pig's position in 6 of 6 runs but never damaged it; with the pig in the overworld it walked there and hit it 6 of 6; with the pig 12 blocks away in the Nether, or no attacker, it stayed put 6 of 6."
+   },
    "file": "bugs/cross-dimension/goal-targets.yaml"
   },
   {

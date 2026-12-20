@@ -1,0 +1,34 @@
+id: dispenser-armor-stand-inside-blocks
+title: A dispenser places armor stands inside the solid block in front of it
+system: Items & trading
+kind: bug
+risk: low
+confidence: high
+status: reproduced
+symbol: PlaceArmorStandDispenseBehavior.execute
+location: core/dispenser/PlaceArmorStandDispenseBehavior.java:24-38
+why: The armor stand behaviour spawns the stand at the block in front of the dispenser without moving it or testing
+  for room, so the spawn always succeeds and the item is used even when that block is stone or obsidian. The armor
+  stand item itself refuses to place a stand where its box would collide with blocks or entities. A dispenser facing
+  a wall therefore fills the wall with armor stands stuck inside it.
+evidence:
+- 'Spawn with tryMoveDown false and no room check: core/dispenser/PlaceArmorStandDispenseBehavior.java:31-35'
+- 'EntityType.spawn only fails when the entity cannot be created; no collision test: world/entity/EntityType.java:164-215'
+- 'The item checks for no collision and no entities first: world/item/ArmorStandItem.java:38-40'
+recent_change: The behaviour moved to data-driven dispense behaviours in this version; whether 1.21.11 did the same
+  was not checked.
+mojira: Not checked yet.
+how_to_check: Put armor stands in a dispenser facing a stone block and power it. A stand is predicted to appear
+  inside the stone and one item to be used. With air in front it places normally.
+source: claude-2026-12-20
+added: '2026-12-20'
+tags:
+- dispenser
+- armor-stand
+automated_test:
+  script: tests/dispenser-armor-stand-inside-blocks/run.py
+  command: python3 tests/dispenser-armor-stand-inside-blocks/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: With stone and with obsidian in front, the dispenser spawned one armor stand inside the block and used
+    one item, the same as the air control.

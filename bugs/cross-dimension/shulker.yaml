@@ -4,7 +4,7 @@ system: Cross-dimension
 kind: bug
 risk: medium
 confidence: high
-status: none
+status: reproduced
 symbol: ShulkerBullet.tick
 location: world/entity/projectile/ShulkerBullet.java:188-191
 why: The bullet resolves its target with an any-dimension reference and keeps steering toward that target's coordinates
@@ -18,3 +18,11 @@ source: tracker-v1
 added: '2026-12-19'
 tags: []
 rank: 10
+automated_test:
+  script: tests/shulker/run.py
+  command: python3 tests/shulker/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: A bullet in the overworld aimed at a pig moved +8.9 blocks toward it in 80 ticks when the pig was in the
+    Nether at matching coordinates, against +8.0 with the pig in the overworld; with no target it fell instead (mean
+    of 4 runs).
