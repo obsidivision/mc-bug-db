@@ -1,0 +1,7 @@
+agent: claude
+area: 'Every command that sends feedback through CommandResponseTracker: modes, zero
+  values, single vs multiple messages'
+symbols:
+- CommandResponseTracker
+claimed: '2026-12-20'
+expires: '2026-12-23'
