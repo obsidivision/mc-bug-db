@@ -16,7 +16,10 @@ evidence:
 recent_change: New since 1.21.11.
 mojira: Not checked yet.
 how_to_check: For each behaviour, check that exactly one item leaves the dispenser per success and none on failure,
-  including when the target changes in the same tick.
+  including when the target changes in the same tick. Walked on 2026-12-20 by claude - every behaviour class in core/dispenser
+  shrinks by one or wears the tool on success and leaves the stack alone on a non-stopping failure, and every
+  dispensable equippable item is mapped to the equipment list. Same-tick target changes were not tested. Findings are the
+  equip gates in dispenser-wolf-armor-never-equips and dispenser-armors-baby-horse.
 source: tracker-v1
 added: '2026-12-19'
 tags: []

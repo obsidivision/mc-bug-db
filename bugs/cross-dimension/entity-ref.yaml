@@ -20,7 +20,10 @@ evidence:
 recent_change: Unchanged in the 26.4.1 hotfix.
 mojira: Family covered by the entries below.
 how_to_check: Walk the remaining callers (mc callers EntityReference.getLivingEntity) and look for a distance or
-  position check with no level() comparison.
+  position check with no level() comparison. Checked on 2026-12-20 by claude - pets do not walk toward an owner in another
+  dimension, because SitWhenOrderedToGoal makes a tame pet sit while its owner is in another level
+  (world/entity/ai/goal/SitWhenOrderedToGoal.java:30-32) and holds the MOVE flag ahead of FollowOwnerGoal. The
+  remaining DamageSource.getEntity callers are not cross-dimension lookups.
 source: tracker-v1
 added: '2026-12-19'
 tags: []
