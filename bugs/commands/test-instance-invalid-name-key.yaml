@@ -4,7 +4,7 @@ system: Commands & data
 kind: bug
 risk: low
 confidence: high
-status: none
+status: reproduced
 symbol: TestInstanceBlockEntity.getTestName
 location: world/level/block/entity/TestInstanceBlockEntity.java:55
 why: When a test instance block has no test set, its name falls back to the translation key test_instance_block.invalid_test.
@@ -19,9 +19,16 @@ evidence:
 - Found by tools/scans/missing_lang_keys.py
 recent_change: Not checked.
 mojira: Not checked yet.
-how_to_check: Place a test instance block, leave its test empty, and run a test on it with the test command. The
-  error should name the test as test_instance_block.invalid_test instead of "[invalid]".
+how_to_check: Run setblock with minecraft:test_instance_block (it starts with no test), then run test runclosest
+  positioned at the block. The error names the test as test_instance_block.invalid_test instead of "[invalid]".
 source: claude-2026-12-19
 added: '2026-12-19'
 tags:
 - translation
+automated_test:
+  script: tests/test-instance-invalid-name-key/run.py
+  command: python3 tests/test-instance-invalid-name-key/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: A test instance block with no test made test runclosest, resetclosest, runthese and resetthese all print
+    "Test test_instance_block.invalid_test could not be found" (4 of 4).

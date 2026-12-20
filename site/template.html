@@ -650,7 +650,7 @@ const live={db:null,canEdit:false,notes:{},over:{},drafts:{}};
 const SCOLOR=s=>`var(--st-${s})`;
 const HOLLOW=new Set(['fixed','notbug']);
 const fillOf=e=>e.risk==='critical'?'var(--r-critical)':SCOLOR(e.status);
-function testHTML(e){const t=e.automated_test;if(!t)return '';return `<div class="autotest"><h4>Automated test: ${t.result==='pass'?'reproduced':'did not reproduce'} on ${esc(t.date)}</h4><p>${esc(t.shows)}</p><p class="cite" style="margin-top:6px">${esc(t.command)}</p></div>`}
+function testHTML(e){const t=e.automated_test;if(!t)return '';return `<div class="autotest"><h4>Automated test: ${t.result==='pass'?'reproduced':'did not reproduce'} on ${esc(t.date)}</h4><p>${esc(t.shows)}</p><p class="cite" style="margin-top:6px">${t.script==='private'?'Script kept private: it can crash or hang a server':esc(t.command)}</p></div>`}
 const statusDot=s=>`<span class="dotk${HOLLOW.has(s)?' hollow':''}" style="${HOLLOW.has(s)?'color':'background'}:${SCOLOR(s)}"></span>`;
 function applyStatus(id,s){const e=E.find(x=>x.id===id);if(!e||!STATS.includes(s))return;live.over[id]=s;e.status=s}
 function changedList(){return E.filter(e=>e.status!==e.yamlStatus)}

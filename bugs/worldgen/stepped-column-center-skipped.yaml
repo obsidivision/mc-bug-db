@@ -1,0 +1,42 @@
+id: stepped-column-center-skipped
+title: Basalt column clusters never place the centre block of each column
+system: World generation
+kind: bug
+risk: low
+confidence: medium
+status: reproduced
+symbol: SteppedColumnClusterFeature.placeColumn
+location: world/level/levelgen/feature/SteppedColumnClusterFeature.java:83-118
+why: Each column covers a small square around its own centre, and for every position the vertical search for a place
+  to start is limited to that position's distance from the centre. At the centre the distance is 0, and both searches
+  only run while the limit is above 0, so they return nothing and the centre stack, which should be the tallest,
+  is never placed. With column_reach 0, which the codec allows, a column consists only of its centre and the feature
+  places nothing. Vanilla basalt columns use reach 1 to 3, so the gap is hidden by overlapping neighbours rather
+  than visible as an empty cluster.
+evidence:
+- 'Search limit is the distance from the column centre: world/level/levelgen/feature/SteppedColumnClusterFeature.java:91-94'
+- 'findSurface only loops while the limit is above 0: world/level/levelgen/feature/SteppedColumnClusterFeature.java:120-131'
+- 'findAir likewise: world/level/levelgen/feature/SteppedColumnClusterFeature.java:143-158'
+- 'column_reach may be 0: world/level/levelgen/feature/SteppedColumnClusterFeature.java:41'
+- 'Vanilla small columns use column_reach 1: jar_res/data/minecraft/worldgen/feature/small_basalt_columns.json'
+recent_change: SteppedColumnClusterFeature is the data-driven replacement for the basalt columns feature; whether
+  the old code had the same limit was not checked.
+mojira: Not checked yet.
+how_to_check: In a test data pack, define a stepped_column_cluster with cluster_reach 0 and column_count 1 so the
+  single column centre is the origin, and place it on flat netherrack with /place feature. With column_reach 0 the
+  command reports that it failed to place the feature and nothing generates. With column_reach 1 the 8 neighbours
+  of the centre get stacks (edges taller than corners) and the centre stays empty.
+source: claude-2026-12-20
+added: '2026-12-20'
+tags:
+- basalt
+- nether
+- data-driven
+automated_test:
+  script: tests/stepped-column-center-skipped/run.py
+  command: python3 tests/stepped-column-center-skipped/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: 'At 5 positions: column_reach 0 failed to place and placed 0 blocks; column_reach 1 gave stack heights
+    4-5 in all 8 neighbours and 0 at the centre; column_reach 2 left the centre empty with all 24 other columns
+    filled. Control: a second cluster whose ring covers the first centre fills it, so the gap is not the test area.'

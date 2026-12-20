@@ -1,0 +1,43 @@
+id: template-feature-empty-list-crash
+title: A template feature with an empty template or rotation list breaks world generation
+system: World generation
+kind: bug
+risk: low
+confidence: high
+status: reproduced
+symbol: TemplateFeature.place
+location: world/level/levelgen/feature/TemplateFeature.java:53-55
+why: The template feature picks a weighted template and then a random rotation. Both lists are decoded with codecs
+  that accept an empty list, although a non-empty weighted list codec exists. An empty template list throws "Weighted
+  list has no elements", and an empty rotation list asks for a random number below 0, which throws. During chunk
+  generation any exception in feature placement is wrapped in a crash report and rethrown, so a data pack with either
+  mistake loads without error and then breaks world generation where the feature first generates. Placing the feature
+  with /place only shows a generic command error, because the command layer catches it.
+evidence:
+- 'Template pick and rotation pick: world/level/levelgen/feature/TemplateFeature.java:54-55'
+- 'Templates use the plain weighted list codec: world/level/levelgen/feature/TemplateFeature.java:29'
+- 'Rotations are a plain list: world/level/levelgen/feature/TemplateFeature.java:79'
+- 'nonEmptyCodec exists: util/random/WeightedList.java:119-125'
+- 'Empty weighted list throws: util/random/WeightedList.java:85-88'
+- 'Random element of an empty list throws: util/Util.java:755-757'
+- 'Feature exceptions become crash reports: world/level/chunk/ChunkGenerator.java:438-445'
+recent_change: TemplateFeature is new; vanilla uses it for desert wells and sulfur springs.
+mojira: Not checked yet.
+how_to_check: In a test world, add a data pack feature of type minecraft:template with one template entry whose
+  rotations list is empty, add it to the plains biome through a placed feature, and start a superflat plains world
+  with features on. Watch the log for a Feature placement exception while the spawn area generates. Repeat with
+  an empty templates list. /place feature on the same feature only gives a generic error.
+source: claude-2026-12-20
+added: '2026-12-20'
+tags:
+- data-pack
+- crash
+- codec
+automated_test:
+  script: private
+  result: pass
+  date: '2026-12-20'
+  shows: Both data packs loaded without error. On natural generation the log showed a Feature placement exception
+    caused by "Bound must be positive" (empty rotations) and "Weighted list has no elements" (empty templates),
+    and the server did not finish starting within 180 s; a valid control started normally. /place on the same features
+    gave only a generic command error and the server stayed up.
