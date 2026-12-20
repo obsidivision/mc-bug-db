@@ -4,7 +4,7 @@ system: Items & trading
 kind: bug
 risk: low
 confidence: medium
-status: none
+status: reproduced
 symbol: BrewingStandBlockEntity.serverTick
 location: world/level/block/entity/BrewingStandBlockEntity.java:130-151
 why: Fuel is now a data component (brewing_fuel) with a uses value resolved from a loot context. When the stand's
@@ -19,11 +19,19 @@ evidence:
 - 'Speed multiplier does get a guard (> 0): world/level/block/entity/BrewingStandBlockEntity.java:167'
 recent_change: New since 1.21.11 (brewing fuel as a component).
 mojira: Not checked yet.
-how_to_check: Give an item a brewing_fuel component with uses 0, put a stack of 64 in a brewing stand that has something
-  to brew, and watch the fuel slot.
+how_to_check: Give a stack of 64 items a brewing_fuel component with uses 0 and put it in a brewing stand's fuel
+  slot, with or without anything to brew. One item is predicted to disappear every tick; brewing never starts, since
+  it needs fuel above 0.
 source: claude-2026-12-19
 added: '2026-12-19'
 tags:
 - brewing
 - item-loss
 - data-driven
+automated_test:
+  script: tests/brewing-fuel-zero-uses/run.py
+  command: python3 tests/brewing-fuel-zero-uses/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: Under tick stepping, 64 sticks with brewing_fuel uses 0 went 64, 63, ... 58 over 6 ticks, with or without
+    anything to brew, and the same with uses -5; with uses 20 one stick was used and the rest stayed.

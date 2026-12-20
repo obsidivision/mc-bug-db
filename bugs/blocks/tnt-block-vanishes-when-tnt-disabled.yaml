@@ -1,0 +1,38 @@
+id: tnt-block-vanishes-when-tnt-disabled
+title: With tnt_explodes off, TNT blocks caught in another explosion vanish without a drop
+system: Blocks & redstone
+kind: bug
+risk: low
+confidence: medium
+status: reproduced
+symbol: TntBlock.wasExploded
+location: world/level/block/TntBlock.java:73-78
+why: A TNT block never drops itself when an explosion destroys it; instead the explosion calls back into the block,
+  which spawns primed TNT. When the tnt_explodes rule is off, that callback does nothing, but the block is still
+  removed and still refuses to drop. So with TNT disabled, a creeper, end crystal or bed explosion silently deletes
+  every TNT block it reaches. The rule is meant to make TNT inert; here it turns TNT into a block that is lost to
+  any other blast. Dropping the item, or leaving the block in place, when the rule is off would match the rest of
+  the rule's handling.
+evidence:
+- 'No primed TNT when the rule is off, and nothing else: world/level/block/TntBlock.java:73-78'
+- 'TNT never drops from explosions: world/level/block/TntBlock.java:154-156'
+- 'Explosion drops only when the block allows it, then calls wasExploded: world/level/block/state/BlockBehaviour.java:173,
+  190'
+- 'Other paths honour the rule by refusing to prime or explode: world/level/block/TntBlock.java:86-87, world/entity/item/PrimedTnt.java:127'
+recent_change: tnt_explodes is a newer rule; the old behaviour was not checked here.
+mojira: Not checked yet.
+how_to_check: Set tnt_explodes to false, place TNT blocks and blow up an end crystal next to them. The TNT blocks
+  are predicted to disappear with no primed TNT and no TNT items. With the rule on, the same blast primes them.
+source: claude-2026-12-20
+added: '2026-12-20'
+tags:
+- tnt
+- gamerule
+- item-loss
+automated_test:
+  script: tests/tnt-block-vanishes-when-tnt-disabled/run.py
+  command: python3 tests/tnt-block-vanishes-when-tnt-disabled/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: In 3 of 3 trials with the rule off, an end crystal blast removed all 9 TNT blocks with 0 primed TNT and
+    0 TNT items; with the rule on, the same blast primed 7 of them.

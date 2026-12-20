@@ -1,0 +1,77 @@
+- id: random-spread-foliage-zero-radius
+  title: A random-spread tree canopy with radius 0 throws instead of placing no leaves
+  system: World generation
+  kind: bug
+  risk: low
+  confidence: high
+  status: reproduced
+  symbol: RandomSpreadFoliagePlacer.createFoliage
+  location: world/level/levelgen/feature/foliageplacers/RandomSpreadFoliagePlacer.java:53-58
+  why: Every foliage placer shares a radius field whose codec accepts 0 to 16. The tree feature samples that radius
+    and hands it to the placer unchanged. The random-spread placer, used by mangroves and azaleas, picks each leaf
+    offset with a random number below the radius, and asking for a random number below 0 throws. So a data-pack
+    tree with this placer and a radius of 0, or a radius range that includes 0, throws whenever it rolls 0 instead
+    of placing a tree with no canopy. The codec should start the radius at 1 for this placer, or the placer should
+    skip a zero radius.
+  evidence:
+  - 'Shared radius codec allows 0: world/level/levelgen/feature/foliageplacers/FoliagePlacer.java:28'
+  - 'Radius sampled with no lower clamp: world/level/levelgen/feature/foliageplacers/FoliagePlacer.java:66-68'
+  - 'Tree feature passes the sampled radius straight in: world/level/levelgen/feature/TreeFeature.java:102, 118'
+  - 'Random offset below the radius for each leaf attempt: world/level/levelgen/feature/foliageplacers/RandomSpreadFoliagePlacer.java:53-58'
+  - 'Leaf attempts may be any value from 0 to 256, so the loop runs: world/level/levelgen/feature/foliageplacers/RandomSpreadFoliagePlacer.java:19'
+  - 'Vanilla users have radius 3: jar_res/data/minecraft/worldgen/feature/mangrove.json'
+  - 'Exceptions in feature placement during chunk generation become crash reports: world/level/chunk/ChunkGenerator.java:438-445'
+  recent_change: Not checked against 1.21.11; the placer itself is older than this version.
+  mojira: Not checked yet.
+  how_to_check: In a test data pack, copy the shape of a mangrove tree feature but set the foliage radius to 0,
+    then place it on grass with /place feature. The command is predicted to fail with a generic error. With radius
+    1 the tree should place normally. Whether a sapling or propagule grown into such a tree breaks the server was
+    not checked.
+  tags:
+  - data-pack
+  - codec
+  - trees
+  automated_test:
+    script: tests/random-spread-foliage-zero-radius/run.py
+    command: python3 tests/random-spread-foliage-zero-radius/run.py --server ../server-26.4.1
+    result: pass
+    date: '2026-12-20'
+    shows: A hand-written tree with a random-spread canopy of radius 0 failed with a generic command error at 5
+      of 5 positions; the same tree with radius 1 placed at 5 of 5 with its trunk.
+- id: neighbor-spread-origin-ignores-can-replace
+  title: The neighbour-spread feature overwrites its origin block without checking can_replace
+  system: World generation
+  kind: bug
+  risk: low
+  confidence: medium
+  status: reproduced
+  symbol: RandomNeighborSpreadFeature.place
+  location: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:47-48
+  why: The feature, which draws Nether glowstone clusters and the wart blocks above weeping vines, first sets its
+    block at the origin and only then tests can_replace for the spread attempts around it. The origin is never tested,
+    so whatever block is there, solid or not, is replaced, and the feature always reports success. Vanilla is shielded
+    because both placed features only pick an air block under netherrack, but /place feature, or a data pack that
+    reuses the feature without such a filter, overwrites solid blocks at the origin.
+  evidence:
+  - 'Origin set before any test: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:48'
+  - 'can_replace is only tested for the spread positions: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:53-55'
+  - 'Always returns true: world/level/levelgen/feature/RandomNeighborSpreadFeature.java:75'
+  - 'Vanilla glowstone uses it with can_replace air: jar_res/data/minecraft/worldgen/feature/glowstone_extra.json'
+  - 'Vanilla placement filters require air under netherrack: jar_res/data/minecraft/worldgen/placed_feature/glowstone_extra.json'
+  recent_change: RandomNeighborSpreadFeature looks like the data-driven replacement for the hard-coded glowstone
+    feature; whether the old one checked the origin was not verified here.
+  mojira: Not checked yet.
+  how_to_check: Run /place feature minecraft:glowstone_extra at a position inside solid netherrack. The netherrack
+    at the origin is predicted to become glowstone and the command to report success, while the spread around it
+    stays empty because no neighbour is air. Placing at an air block under a netherrack ceiling is the control.
+  tags:
+  - nether
+  - data-driven
+  automated_test:
+    script: tests/neighbor-spread-origin-ignores-can-replace/run.py
+    command: python3 tests/neighbor-spread-origin-ignores-can-replace/run.py --server ../server-26.4.1
+    result: pass
+    date: '2026-12-20'
+    shows: At 5 of 5 positions inside solid netherrack, /place feature minecraft:glowstone_extra reported success
+      and turned exactly the origin block into glowstone. Control in an air pocket under a ceiling grew clusters
+      of 10 to 38 glowstone.

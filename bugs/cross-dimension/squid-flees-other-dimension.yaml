@@ -4,7 +4,7 @@ system: Cross-dimension
 kind: bug
 risk: low
 confidence: medium
-status: none
+status: reproduced
 symbol: Squid$SquidFleeGoal.canUse
 location: world/entity/animal/squid/Squid.java:247-251
 why: getLastHurtByMob resolves in any dimension and the goal compares only coordinates (within 10 blocks), so a
@@ -20,3 +20,11 @@ source: claude-2026-12-19
 added: '2026-12-19'
 tags:
 - cross-dimension
+automated_test:
+  script: tests/squid-flees-other-dimension/run.py
+  command: python3 tests/squid-flees-other-dimension/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: Over 50 ticks a squid hit by a pig moved a mean of -11.0 blocks away when the pig was 4 blocks off in the
+    overworld and -10.8 when it was at the same coordinates in the Nether; with the pig 13 blocks off in the Nether
+    it drifted +0.75 (6 runs each).
