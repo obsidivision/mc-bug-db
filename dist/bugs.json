@@ -1,6 +1,6 @@
 {
  "game_version": "26.4.1",
- "count": 58,
+ "count": 61,
  "entries": [
   {
    "id": "pearl-endermite",
@@ -981,6 +981,38 @@
    "file": "bugs/commands/tag-list-empty-zero-entities.yaml"
   },
   {
+   "id": "template-feature-empty-list-crash",
+   "title": "A template feature with an empty template or rotation list crashes world generation",
+   "system": "World generation",
+   "kind": "bug",
+   "risk": "low",
+   "confidence": "high",
+   "status": "none",
+   "symbol": "TemplateFeature.place",
+   "location": "world/level/levelgen/feature/TemplateFeature.java:53-55",
+   "why": "The template feature picks a weighted template and then a random rotation. Both lists are decoded with codecs that accept an empty list, although a non-empty weighted list codec exists. An empty template list throws \"Weighted list has no elements\", and an empty rotation list asks for a random number below 0, which throws. Any exception during feature placement is turned into a crash report and rethrown, so a data pack with either mistake crashes the server when the feature first generates instead of failing to load.",
+   "evidence": [
+    "Template pick and rotation pick: world/level/levelgen/feature/TemplateFeature.java:54-55",
+    "Templates use the plain weighted list codec: world/level/levelgen/feature/TemplateFeature.java:29",
+    "Rotations are a plain list: world/level/levelgen/feature/TemplateFeature.java:79",
+    "nonEmptyCodec exists: util/random/WeightedList.java:119-125",
+    "Empty weighted list throws: util/random/WeightedList.java:85-88",
+    "Random element of an empty list throws: util/Util.java:755-757",
+    "Feature exceptions become crash reports: world/level/chunk/ChunkGenerator.java:438-445"
+   ],
+   "recent_change": "TemplateFeature is new; vanilla uses it for desert wells and sulfur springs.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "In a test world, add a data pack feature of type minecraft:template with one template entry whose rotations list is empty, place it with /place feature, and check for an IllegalArgumentException crash. Repeat with an empty templates list.",
+   "source": "claude-2026-12-20",
+   "added": "2026-12-20",
+   "tags": [
+    "data-pack",
+    "crash",
+    "codec"
+   ],
+   "file": "bugs/worldgen/template-feature-empty-list-crash.yaml"
+  },
+  {
    "id": "test-instance-invalid-name-key",
    "title": "Test instance blocks with no test show a raw translation key",
    "system": "Commands & data",
@@ -1113,6 +1145,35 @@
    "file": "bugs/cross-dimension/neutral-mob-load-target-other-dimension.yaml"
   },
   {
+   "id": "pillar-cap-placed-without-pillar",
+   "title": "A pillar feature places its cap even when it placed no pillar",
+   "system": "World generation",
+   "kind": "bug",
+   "risk": "low",
+   "confidence": "medium",
+   "status": "none",
+   "symbol": "SingleBlockPillarFeature.place",
+   "location": "world/level/levelgen/feature/SingleBlockPillarFeature.java:43-54",
+   "why": "The feature extends a pillar from the origin while the target block can be replaced, then steps back one block and places the optional cap there. If the origin itself cannot be replaced, the loop never runs, so the cap lands one block behind the origin (above it for a downward pillar) and the feature still reports success. The vanilla basalt pillar is shielded by its placement filter, which only picks an air block under a solid one, so this affects data-pack features that use cap_feature without such a filter.",
+   "evidence": [
+    "Loop, step back and cap: world/level/levelgen/feature/SingleBlockPillarFeature.java:46-52",
+    "Always returns true: world/level/levelgen/feature/SingleBlockPillarFeature.java:53",
+    "Vanilla use with a cap: data/worldgen/features/NetherFeatures.java:260-311",
+    "Vanilla placement filter requires air with a solid block above: jar_res/data/minecraft/worldgen/placed_feature/basalt_pillar.json"
+   ],
+   "recent_change": "SingleBlockPillarFeature is new and replaces the hard-coded basalt pillar.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "Run /place feature minecraft:basalt_pillar while standing so that the target block is solid (for example aimed into netherrack). The cap's basalt patch is predicted to appear one block above the target with no pillar under it.",
+   "source": "claude-2026-12-20",
+   "added": "2026-12-20",
+   "tags": [
+    "basalt",
+    "nether",
+    "data-driven"
+   ],
+   "file": "bugs/worldgen/pillar-cap-placed-without-pillar.yaml"
+  },
+  {
    "id": "punch-packet-skips-checks",
    "title": "The punch packet skips the spectator and loaded checks the attack packet has",
    "system": "Network",
@@ -1219,6 +1280,36 @@
     "cross-dimension"
    ],
    "file": "bugs/cross-dimension/squid-flees-other-dimension.yaml"
+  },
+  {
+   "id": "stepped-column-center-skipped",
+   "title": "Basalt column clusters never place the centre block of each column",
+   "system": "World generation",
+   "kind": "bug",
+   "risk": "low",
+   "confidence": "medium",
+   "status": "none",
+   "symbol": "SteppedColumnClusterFeature.placeColumn",
+   "location": "world/level/levelgen/feature/SteppedColumnClusterFeature.java:83-118",
+   "why": "Each column covers a small square around its own centre, and for every position the vertical search for a place to start is limited to that position's distance from the centre. At the centre the distance is 0, and both searches only run while the limit is above 0, so they return nothing and the centre stack, which should be the tallest, is never placed. With column_reach 0, which the codec allows, a column consists only of its centre and the feature places nothing. Vanilla basalt columns use reach 1 to 3, so the gap is hidden by overlapping neighbours rather than visible as an empty cluster.",
+   "evidence": [
+    "Search limit is the distance from the column centre: world/level/levelgen/feature/SteppedColumnClusterFeature.java:91-94",
+    "findSurface only loops while the limit is above 0: world/level/levelgen/feature/SteppedColumnClusterFeature.java:120-131",
+    "findAir likewise: world/level/levelgen/feature/SteppedColumnClusterFeature.java:143-158",
+    "column_reach may be 0: world/level/levelgen/feature/SteppedColumnClusterFeature.java:41",
+    "Vanilla small columns use column_reach 1: jar_res/data/minecraft/worldgen/feature/small_basalt_columns.json"
+   ],
+   "recent_change": "SteppedColumnClusterFeature is the data-driven replacement for the basalt columns feature; whether the old code had the same limit was not checked.",
+   "mojira": "Not checked yet.",
+   "how_to_check": "In a test data pack, place a stepped_column_cluster with column_reach 0 and column_count 1 on flat netherrack with /place feature. Nothing is predicted to generate. With column_reach 1, the predicted shape is a plus-shaped ring with no centre stack.",
+   "source": "claude-2026-12-20",
+   "added": "2026-12-20",
+   "tags": [
+    "basalt",
+    "nether",
+    "data-driven"
+   ],
+   "file": "bugs/worldgen/stepped-column-center-skipped.yaml"
   },
   {
    "id": "sulfur-cube-knockback-uses-attacker-aim",

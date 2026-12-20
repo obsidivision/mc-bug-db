@@ -1,0 +1,33 @@
+id: stepped-column-center-skipped
+title: Basalt column clusters never place the centre block of each column
+system: World generation
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: SteppedColumnClusterFeature.placeColumn
+location: world/level/levelgen/feature/SteppedColumnClusterFeature.java:83-118
+why: Each column covers a small square around its own centre, and for every position the vertical search for a place
+  to start is limited to that position's distance from the centre. At the centre the distance is 0, and both searches
+  only run while the limit is above 0, so they return nothing and the centre stack, which should be the tallest,
+  is never placed. With column_reach 0, which the codec allows, a column consists only of its centre and the feature
+  places nothing. Vanilla basalt columns use reach 1 to 3, so the gap is hidden by overlapping neighbours rather
+  than visible as an empty cluster.
+evidence:
+- 'Search limit is the distance from the column centre: world/level/levelgen/feature/SteppedColumnClusterFeature.java:91-94'
+- 'findSurface only loops while the limit is above 0: world/level/levelgen/feature/SteppedColumnClusterFeature.java:120-131'
+- 'findAir likewise: world/level/levelgen/feature/SteppedColumnClusterFeature.java:143-158'
+- 'column_reach may be 0: world/level/levelgen/feature/SteppedColumnClusterFeature.java:41'
+- 'Vanilla small columns use column_reach 1: jar_res/data/minecraft/worldgen/feature/small_basalt_columns.json'
+recent_change: SteppedColumnClusterFeature is the data-driven replacement for the basalt columns feature; whether
+  the old code had the same limit was not checked.
+mojira: Not checked yet.
+how_to_check: In a test data pack, place a stepped_column_cluster with column_reach 0 and column_count 1 on flat
+  netherrack with /place feature. Nothing is predicted to generate. With column_reach 1, the predicted shape is
+  a plus-shaped ring with no centre stack.
+source: claude-2026-12-20
+added: '2026-12-20'
+tags:
+- basalt
+- nether
+- data-driven

@@ -1,0 +1,30 @@
+id: pillar-cap-placed-without-pillar
+title: A pillar feature places its cap even when it placed no pillar
+system: World generation
+kind: bug
+risk: low
+confidence: medium
+status: none
+symbol: SingleBlockPillarFeature.place
+location: world/level/levelgen/feature/SingleBlockPillarFeature.java:43-54
+why: The feature extends a pillar from the origin while the target block can be replaced, then steps back one block
+  and places the optional cap there. If the origin itself cannot be replaced, the loop never runs, so the cap lands
+  one block behind the origin (above it for a downward pillar) and the feature still reports success. The vanilla
+  basalt pillar is shielded by its placement filter, which only picks an air block under a solid one, so this affects
+  data-pack features that use cap_feature without such a filter.
+evidence:
+- 'Loop, step back and cap: world/level/levelgen/feature/SingleBlockPillarFeature.java:46-52'
+- 'Always returns true: world/level/levelgen/feature/SingleBlockPillarFeature.java:53'
+- 'Vanilla use with a cap: data/worldgen/features/NetherFeatures.java:260-311'
+- 'Vanilla placement filter requires air with a solid block above: jar_res/data/minecraft/worldgen/placed_feature/basalt_pillar.json'
+recent_change: SingleBlockPillarFeature is new and replaces the hard-coded basalt pillar.
+mojira: Not checked yet.
+how_to_check: Run /place feature minecraft:basalt_pillar while standing so that the target block is solid (for example
+  aimed into netherrack). The cap's basalt patch is predicted to appear one block above the target with no pillar
+  under it.
+source: claude-2026-12-20
+added: '2026-12-20'
+tags:
+- basalt
+- nether
+- data-driven

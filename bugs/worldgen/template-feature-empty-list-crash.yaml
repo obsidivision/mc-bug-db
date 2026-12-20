@@ -1,0 +1,33 @@
+id: template-feature-empty-list-crash
+title: A template feature with an empty template or rotation list crashes world generation
+system: World generation
+kind: bug
+risk: low
+confidence: high
+status: none
+symbol: TemplateFeature.place
+location: world/level/levelgen/feature/TemplateFeature.java:53-55
+why: The template feature picks a weighted template and then a random rotation. Both lists are decoded with codecs
+  that accept an empty list, although a non-empty weighted list codec exists. An empty template list throws "Weighted
+  list has no elements", and an empty rotation list asks for a random number below 0, which throws. Any exception
+  during feature placement is turned into a crash report and rethrown, so a data pack with either mistake crashes
+  the server when the feature first generates instead of failing to load.
+evidence:
+- 'Template pick and rotation pick: world/level/levelgen/feature/TemplateFeature.java:54-55'
+- 'Templates use the plain weighted list codec: world/level/levelgen/feature/TemplateFeature.java:29'
+- 'Rotations are a plain list: world/level/levelgen/feature/TemplateFeature.java:79'
+- 'nonEmptyCodec exists: util/random/WeightedList.java:119-125'
+- 'Empty weighted list throws: util/random/WeightedList.java:85-88'
+- 'Random element of an empty list throws: util/Util.java:755-757'
+- 'Feature exceptions become crash reports: world/level/chunk/ChunkGenerator.java:438-445'
+recent_change: TemplateFeature is new; vanilla uses it for desert wells and sulfur springs.
+mojira: Not checked yet.
+how_to_check: In a test world, add a data pack feature of type minecraft:template with one template entry whose
+  rotations list is empty, place it with /place feature, and check for an IllegalArgumentException crash. Repeat
+  with an empty templates list.
+source: claude-2026-12-20
+added: '2026-12-20'
+tags:
+- data-pack
+- crash
+- codec
