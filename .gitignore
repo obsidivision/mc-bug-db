@@ -1,3 +1,6 @@
 versions/
 __pycache__/
 *.pyc
+
+# Server jars downloaded by tests/harness.py (never commit game files)
+server-*/
