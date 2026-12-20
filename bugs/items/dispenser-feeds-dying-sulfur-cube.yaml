@@ -4,7 +4,7 @@ system: Items & trading
 kind: bug
 risk: medium
 confidence: medium
-status: none
+status: reproduced
 symbol: EquipSulfurCubeDispenseBehavior.execute
 location: core/dispenser/EquipSulfurCubeDispenseBehavior.java:28-31
 why: The behaviour picks every SulfurCube in the target block with no isAlive() filter and calls equipItem, which
@@ -19,11 +19,20 @@ evidence:
 - 'Equip behaviour filters on isAlive: world/entity/LivingEntity.java:3925-3926'
 recent_change: New since 1.21.11.
 mojira: Not checked yet.
-how_to_check: Kill a sulfur cube that holds a block in front of a dispenser loaded with planks and fire the dispenser
-  during the death animation. Count planks before and after, and check the ground for the old and new block.
+how_to_check: Feed a sulfur cube a block from a dispenser (a cube summoned with body equipment does not drop it),
+  kill it, and during the death animation fire the dispenser loaded with planks. Count planks before and after,
+  and check the ground for the old and new block.
 source: claude-2026-12-19
 added: '2026-12-19'
 tags:
 - item-loss
 - sulfur-cube
 - dispenser
+automated_test:
+  script: tests/dispenser-feeds-dying-sulfur-cube/run.py
+  command: python3 tests/dispenser-feeds-dying-sulfur-cube/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: In 3 of 3 runs on fresh servers, a dispenser fired at a dying cube used one plank and no plank item appeared,
+    while the cube's old block dropped; firing at a living cube swapped the blocks normally. Had the dying cube
+    been skipped, the default drop behaviour would have left a plank item.

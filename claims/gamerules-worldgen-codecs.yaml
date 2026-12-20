@@ -1,9 +1,0 @@
-agent: claude
-area: Game rule consumers (fire, tnt, spawners) and worldgen codec ranges (foliage
-  placers, neighbour spread)
-symbols:
-- FireBlock.tick
-- RandomSpreadFoliagePlacer
-- RandomNeighborSpreadFeature
-claimed: '2026-12-20'
-expires: '2026-12-23'

@@ -310,7 +310,7 @@
    "kind": "bug",
    "risk": "medium",
    "confidence": "medium",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "EquipSulfurCubeDispenseBehavior.execute",
    "location": "core/dispenser/EquipSulfurCubeDispenseBehavior.java:28-31",
    "why": "The behaviour picks every SulfurCube in the target block with no isAlive() filter and calls equipItem, which only checks baby and primed state. A cube in its death animation has already dropped its loot, so a block swallowed in those ticks is set into the body slot and then removed with the entity. The chest and armour behaviours do filter on isAlive(), and the cube's own canUseSlot(BODY) requires it, so this looks like an oversight.",
@@ -323,7 +323,7 @@
    ],
    "recent_change": "New since 1.21.11.",
    "mojira": "Not checked yet.",
-   "how_to_check": "Kill a sulfur cube that holds a block in front of a dispenser loaded with planks and fire the dispenser during the death animation. Count planks before and after, and check the ground for the old and new block.",
+   "how_to_check": "Feed a sulfur cube a block from a dispenser (a cube summoned with body equipment does not drop it), kill it, and during the death animation fire the dispenser loaded with planks. Count planks before and after, and check the ground for the old and new block.",
    "source": "claude-2026-12-19",
    "added": "2026-12-19",
    "tags": [
@@ -331,6 +331,13 @@
     "sulfur-cube",
     "dispenser"
    ],
+   "automated_test": {
+    "script": "tests/dispenser-feeds-dying-sulfur-cube/run.py",
+    "command": "python3 tests/dispenser-feeds-dying-sulfur-cube/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "In 3 of 3 runs on fresh servers, a dispenser fired at a dying cube used one plank and no plank item appeared, while the cube's old block dropped; firing at a living cube swapped the blocks normally. Had the dying cube been skipped, the default drop behaviour would have left a plank item."
+   },
    "file": "bugs/items/dispenser-feeds-dying-sulfur-cube.yaml"
   },
   {
@@ -1154,7 +1161,7 @@
    "kind": "bug",
    "risk": "low",
    "confidence": "medium",
-   "status": "none",
+   "status": "reproduced",
    "symbol": "SulfurCube.tickFuse",
    "location": "world/entity/monster/cubemob/SulfurCube.java:302-335",
    "why": "When the fuse reaches zero the cube is removed whether or not the TNT explodes game rule is still on. Turning the rule off during the fuse removes the cube and its swallowed block with no explosion and no drop. Priming also makes the cube permanently invulnerable.",
@@ -1169,6 +1176,13 @@
    "added": "2026-12-19",
    "tags": [],
    "rank": 26,
+   "automated_test": {
+    "script": "tests/sulfur-fuse/run.py",
+    "command": "python3 tests/sulfur-fuse/run.py --server ../server-26.4.1",
+    "result": "pass",
+    "date": "2026-12-20",
+    "shows": "A primed TNT sulfur cube with tnt_explodes turned off mid-fuse disappeared with no explosion (both witness blocks intact) and no drop in 3 of 3 runs; with the rule on it exploded in 3 of 3. The permanent-invulnerability claim was not tested."
+   },
    "file": "bugs/entities/sulfur-fuse.yaml"
   },
   {

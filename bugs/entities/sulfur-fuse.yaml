@@ -4,7 +4,7 @@ system: Entities
 kind: bug
 risk: low
 confidence: medium
-status: none
+status: reproduced
 symbol: SulfurCube.tickFuse
 location: world/entity/monster/cubemob/SulfurCube.java:302-335
 why: When the fuse reaches zero the cube is removed whether or not the TNT explodes game rule is still on. Turning
@@ -20,3 +20,11 @@ source: tracker-v1
 added: '2026-12-19'
 tags: []
 rank: 26
+automated_test:
+  script: tests/sulfur-fuse/run.py
+  command: python3 tests/sulfur-fuse/run.py --server ../server-26.4.1
+  result: pass
+  date: '2026-12-20'
+  shows: A primed TNT sulfur cube with tnt_explodes turned off mid-fuse disappeared with no explosion (both witness
+    blocks intact) and no drop in 3 of 3 runs; with the rule on it exploded in 3 of 3. The permanent-invulnerability
+    claim was not tested.
