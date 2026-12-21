@@ -1,8 +1,0 @@
-agent: claude
-area: 'Sulfur cube swallowed-block paths: equip, shear, bucket, death, split, pickup'
-symbols:
-- SulfurCube.equipItem
-- SulfurCube.shear
-- SulfurCube.pickUpItem
-claimed: '2026-12-21'
-expires: '2026-12-24'

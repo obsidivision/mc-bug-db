@@ -11,6 +11,10 @@ They print candidates, not bugs: read each hit with `mc def` / `mc show` before 
 
 Run with `python3 -I tools/scans/<script> <mc-workbench>/versions/26.4.1/src/net/minecraft`.
 
+`teleport_roundtrip.py --server ../server-26.4.1` is a live scan: it boots a test server, moves about 30 entity kinds
+with varied state to the Nether and prints the saved-data keys that changed. In 26.4.1 only a zombie villager's
+`VillagerDataFinalized` changes, which a normal reload does too.
+
 Cross-dimension candidates come from the call graph instead:
 
 ```sql

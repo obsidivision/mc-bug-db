@@ -13,7 +13,7 @@ a = ap.parse_args()
 
 def n_entities(s, sel):
     out = " ".join(s.cmd(f"execute if entity {sel}"))
-    return 0 if "Test failed" in out else int(re.search(r"Test passed, count: (\d+)", out).group(1)) if "count" in out else 1
+    return 0 if "Test failed" in out else int(re.search(r"count: (\d+)", out, re.I).group(1)) if "ount:" in out else 1
 
 def trial(s, x, rule_off):
     """Cube at (x,-60,0) with TNT; dirt witnesses 2 blocks away; returns observations."""

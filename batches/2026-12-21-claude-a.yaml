@@ -1,0 +1,41 @@
+- id: leash-knot-recreated-other-dimension
+  title: A mob leashed to a fence that changes dimension recreates the leash knot in the new dimension, where there is no fence
+  system: Cross-dimension
+  kind: bug
+  risk: low
+  confidence: high
+  status: reproduced
+  symbol: Leashable.restoreLeashFromSave
+  location: world/entity/Leashable.java:89-108
+  why: Changing dimension rebuilds the mob by saving and reloading it, and a leash to a fence is saved as a bare block
+    position. On the first tick in the new dimension the leash is restored by finding or creating a knot at that
+    position in the mob's current level, and getOrCreateKnot never checks that a fence is there. The mob ends up
+    leashed to a knot hanging in the air (or inside a block) at the old fence's coordinates. The knot only goes away at
+    its next survival check, which then drops the lead. A leash to an entity is restored with a same-level lookup and
+    does not cross dimensions, so only the fence case is affected. A real portal usually moves the mob far from those
+    coordinates, so the leash snaps at once; the knot is kept when the mob arrives within leash range, for example by
+    /tp. With a fence at matching coordinates in the other dimension the mob would likely stay leashed to that
+    unrelated fence (not tested).
+  evidence:
+  - 'Fence leash restored by position into the current level: world/entity/Leashable.java:99-100'
+  - 'Entity leash restored with a same-level lookup: world/entity/Leashable.java:93-97'
+  - 'getOrCreateKnot creates a knot with no fence check: world/entity/decoration/LeashFenceKnotEntity.java:127-129'
+  - 'The knot only checks for a fence when it ticks its survival check: world/entity/decoration/LeashFenceKnotEntity.java:122-125'
+  - 'Dimension change copies the mob through save and load: world/entity/Entity.java:3173-3182, world/entity/Entity.java:3229-3238'
+  recent_change: Not checked against 1.21.11.
+  mojira: Not checked yet.
+  how_to_check: Leash a pig to a fence at 0 98 0 in the overworld, clear the same spot in the Nether, and move the pig
+    there with execute in the_nether run tp. A leash knot is predicted to appear at 0 98 0 in the Nether with the pig
+    still leashed to it, then break a few seconds later and drop the lead.
+  tags:
+  - leash
+  - teleport
+  - cross-dimension
+  automated_test:
+    script: tests/leash-knot-recreated-other-dimension/run.py
+    command: python3 tests/leash-knot-recreated-other-dimension/run.py --server ../server-26.4.1
+    result: pass
+    date: '2026-12-21'
+    shows: Right after the move a knot existed in the Nether at 0 98 0 with no fence there and the pig was leashed to
+      it; 8 seconds later the knot was gone and one lead lay on the ground. With the mob moved far (400 to 50) the leash
+      snapped at once, the lead dropped by the pig and no stray knot was found.
