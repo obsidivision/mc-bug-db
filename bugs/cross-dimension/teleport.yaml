@@ -17,7 +17,11 @@ evidence:
 recent_change: 'Entity: 172 methods changed since 1.21.11 (count includes renames).'
 mojira: Not checked yet.
 how_to_check: Send leashed, ridden, angry, tamed and item-holding entities through portals and compare their saved
-  data before and after.
+  data before and after. Walked on 2026-12-21 by claude - tools/scans/teleport_roundtrip.py moved 30 entity kinds
+  (tamed, angry, saddled, chested, item-holding, primed, curing and more) to the Nether and their saved data came
+  through unchanged apart from VillagerDataFinalized, which a reload sets too. State outside saved data is the
+  remaining risk. Found leash-knot-recreated-other-dimension. Ender pearls re-register with their owner through
+  setOwner on load, so that path is fine.
 source: tracker-v1
 added: '2026-12-19'
 tags: []

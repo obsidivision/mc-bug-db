@@ -16,7 +16,7 @@ a = ap.parse_args()
 
 def count(s, sel):
     out = " ".join(s.cmd(f"execute if entity {sel}"))
-    m = re.search(r"count: (\d+)", out)
+    m = re.search(r"count: (\d+)", out, re.I)
     return int(m.group(1)) if m else (0 if "failed" in out else 1)
 
 def stands(s):

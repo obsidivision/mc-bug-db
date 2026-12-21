@@ -1,7 +1,0 @@
-agent: claude
-area: Bundle and container item contents through the slot-editing API
-symbols:
-- BundleContents
-- ItemContainerContents
-claimed: '2026-12-21'
-expires: '2026-12-24'

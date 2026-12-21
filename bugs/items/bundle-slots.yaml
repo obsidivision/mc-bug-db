@@ -16,7 +16,11 @@ evidence:
 - 'Reached from ItemCommands.setItems: server/commands/item/ItemCommands.java:200'
 recent_change: BundleContents 27 and ItemContainerContents 24 methods changed since 1.21.11.
 mojira: Not checked yet.
-how_to_check: Use /item replace on bundle slots with stacks that merge past 64, then take items out in survival.
+how_to_check: Use /item replace on bundle slots with stacks that merge past 64, then take items out in survival. Checked
+  on 2026-12-21 by claude - merges can't pass a stack, because every insert path (setItem, addSlotWithItem,
+  tryInsert) checks the per-item weight 1/maxStackSize against a total of 1, and /item modify works on a copy that
+  is weight-checked again. One loose end - asMutable returns an empty bundle when the stored weight is an error,
+  which only items with odd custom max_stack_size values could cause.
 source: tracker-v1
 added: '2026-12-19'
 tags: []

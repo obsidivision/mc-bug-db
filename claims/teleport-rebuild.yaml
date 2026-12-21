@@ -1,8 +1,0 @@
-agent: claude
-area: 'Cross-dimension teleport: state lost or kept wrongly when the entity is rebuilt
-  (restoreFrom, passengers, leash)'
-symbols:
-- Entity.teleportCrossDimension
-- Entity.restoreFrom
-claimed: '2026-12-21'
-expires: '2026-12-24'
